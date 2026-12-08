@@ -41,6 +41,23 @@ class HomeKeyService : AccessibilityService() {
     }
 
     companion object {
+        /** Re-enables this service if Android switched it off (e.g. after an app update), when allowed. */
+        fun ensureEnabled(ctx: android.content.Context) {
+            if (ctx.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+            runCatching {
+                val cr = ctx.contentResolver
+                val me = android.content.ComponentName(ctx, HomeKeyService::class.java).flattenToString()
+                val cur = android.provider.Settings.Secure.getString(cr, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+                val list = cur.split(':').filter { it.isNotBlank() }
+                if (list.none { it.equals(me, true) }) {
+                    android.provider.Settings.Secure.putString(cr, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, (list + me).joinToString(":"))
+                }
+                if (android.provider.Settings.Secure.getInt(cr, android.provider.Settings.Secure.ACCESSIBILITY_ENABLED, 0) != 1) {
+                    android.provider.Settings.Secure.putInt(cr, android.provider.Settings.Secure.ACCESSIBILITY_ENABLED, 1)
+                }
+            }
+        }
+
         @Volatile var instance: HomeKeyService? = null
         @Volatile var allowStockUntil: Long = 0
         val STOCK_LAUNCHERS = setOf(

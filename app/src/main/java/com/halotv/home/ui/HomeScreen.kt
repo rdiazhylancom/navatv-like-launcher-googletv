@@ -81,7 +81,7 @@ fun HomeScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 48.dp),
     ) {
         Spacer(Modifier.height(22.dp))
-        TopBar(Tab.HOME, net, clock24, onTab)
+        TopBar(Tab.HOME, net, clock24, onTab, Modifier.graphicsLayer())
         Spacer(Modifier.height(30.dp))
 
         if (PerfFlags.hero) HeroSection(heroProvider, favorites, region, onLaunch, onToggleFavorite)
@@ -185,7 +185,7 @@ private fun HeroSection(
     val target = heroProvider()
     // Let the focus ring move instantly; the hero catches up once focus settles.
     val hero by androidx.compose.runtime.produceState(target, target) { kotlinx.coroutines.delay(140); value = target }
-    Box(Modifier.fillMaxWidth().height(188.dp)) {
+    Box(Modifier.fillMaxWidth().height(188.dp).graphicsLayer()) {
         Column(Modifier.align(Alignment.TopStart).fillMaxWidth(0.58f)) {
             val app = hero
             Eyebrow(if (app != null) "Featured · ${app.category}" else "Welcome")

@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity(), SystemActions {
 
     override fun onResume() {
         super.onResume()
+        HomeKeyService.ensureEnabled(this)
         resumeSignal.intValue++
         lifecycleScope.launch { repo.refresh() }
     }

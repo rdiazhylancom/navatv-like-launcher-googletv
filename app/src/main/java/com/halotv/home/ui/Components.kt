@@ -82,6 +82,7 @@ fun AppTile(
     val shape = RoundedCornerShape(size * 0.24f)
     Column(
         modifier
+            .graphicsLayer()
             .onFocusChanged { if (it.isFocused) onFocused() }
             .clickable(interactionSource = src, indication = null, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -196,6 +197,8 @@ fun PivotRow(
         Row(
             modifier
                 .fillMaxWidth()
+                // Own render layer: a gliding row re-records only itself, not the whole screen.
+                .graphicsLayer()
                 .horizontalScroll(androidx.compose.foundation.rememberScrollState())
                 .padding(vertical = 12.dp, horizontal = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(spacing),

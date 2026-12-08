@@ -21,6 +21,8 @@ if [[ "$CUR" != *"$SVC"* ]]; then
 fi
 adb -s "$TARGET" shell settings put secure accessibility_enabled 1
 adb -s "$TARGET" shell cmd appops set "$PKG" AUTO_START allow || true
+# Lets Halo turn its Home-button helper back on by itself after updates.
+adb -s "$TARGET" shell pm grant "$PKG" android.permission.WRITE_SECURE_SETTINGS || true
 
 # 3. Open it.
 adb -s "$TARGET" shell am start -n "$PKG/.MainActivity"
