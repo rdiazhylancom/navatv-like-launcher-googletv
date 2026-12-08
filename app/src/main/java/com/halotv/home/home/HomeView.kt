@@ -168,7 +168,7 @@ class HomeView(
 
     fun setChannels(list: List<Channel>, demo: Boolean) {
         channels = list.take(60)
-        liveMeta.text = if (demo) "${list.size} · Dominican Republic" else "${list.size} · IPTV"
+        liveMeta.text = if (demo) "${list.size} · DR broadcast" else "${list.size} · IPTV"
         liveAdapter.notifyDataSetChanged()
     }
 
