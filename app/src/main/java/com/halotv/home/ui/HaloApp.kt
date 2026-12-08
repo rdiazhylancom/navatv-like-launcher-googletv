@@ -160,7 +160,7 @@ fun HaloApp(
 
     CompositionLocalProvider(LocalHalo provides colors, androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides TvScrollSpec) {
         Box(
-            Modifier.fillMaxSize().background(colors.base).onPreviewKeyEvent {
+            Modifier.fillMaxSize().onPreviewKeyEvent {
                 if (it.type == KeyEventType.KeyDown && it.key == Key.Menu && screen != Screen.LIVE) {
                     settingsOpen = !settingsOpen; volume = sys.volume(); true
                 } else if (it.type == KeyEventType.KeyDown && it.key == Key.Search) {

@@ -8,8 +8,8 @@ M3U playlist. All branding, artwork and text are original; app icons come from t
 on your TV.
 
 ## Get the APK
-Every push to `main` builds `HaloTV.apk` and attaches it to the **latest** release in this repo
-(Releases → latest), and to the workflow run as an artifact.
+Every push to `main` builds the APK and publishes it as a release named **Halo TV vX.Y.Z** (file `HaloTV-vX.Y.Z.apk`), marked Latest
+. Bump `versionName` in `app/build.gradle.kts` for each new version.
 
 ## Install (Wireless debugging)
 1. On the TV: Settings → System → About → press **Android TV OS build** 7 times to unlock Developer options.

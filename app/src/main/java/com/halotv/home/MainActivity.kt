@@ -45,6 +45,8 @@ class MainActivity : ComponentActivity(), SystemActions {
         setContent {
             HaloApp(repo, prefs, this, homeSignal.intValue, resumeSignal.intValue, playlistOverride.value)
         }
+        // The wallpaper covers the whole screen; skip the window background fill (less overdraw).
+        window.setBackgroundDrawable(null)
     }
 
     override fun onNewIntent(intent: Intent) {

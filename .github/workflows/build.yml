@@ -26,10 +26,18 @@ jobs:
         with:
           name: HaloTV-apk
           path: HaloTV.apk
-      - name: Publish "latest" release
+      - name: Read app version
+        id: ver
+        run: echo "name=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
+      - name: Publish versioned release
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.ver.outputs.name }}
         run: |
+          cp HaloTV.apk "HaloTV-v${VERSION}.apk"
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest HaloTV.apk --title "Halo TV (latest build)" --notes "Built from ${GITHUB_SHA::7}. Sideload with: adb install -r HaloTV.apk" --prerelease
+          gh release delete "v${VERSION}" --yes --cleanup-tag || true
+          gh release create "v${VERSION}" "HaloTV-v${VERSION}.apk" \
+            --title "Halo TV v${VERSION}" --latest \
+            --notes "Halo TV v${VERSION}, built from ${GITHUB_SHA::7}. Sideload with: adb install -r HaloTV-v${VERSION}.apk"
