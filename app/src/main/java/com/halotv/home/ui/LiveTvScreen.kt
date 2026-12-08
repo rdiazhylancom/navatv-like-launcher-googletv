@@ -56,6 +56,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.halotv.home.data.Channel
@@ -86,7 +88,13 @@ fun LiveTvScreen(channels: List<Channel>, startIndex: Int, onExit: () -> Unit) {
 
     LaunchedEffect(index) {
         channels.getOrNull(index)?.let {
-            player.setMediaItem(MediaItem.fromUri(it.url)); player.prepare(); player.playWhenReady = true
+            val http = DefaultHttpDataSource.Factory()
+                .setUserAgent(it.headers["User-Agent"] ?: "Mozilla/5.0 (Linux; Android 14) HaloTV")
+                .setAllowCrossProtocolRedirects(true)
+                .setConnectTimeoutMs(8000).setReadTimeoutMs(10000)
+                .setDefaultRequestProperties(it.headers.filterKeys { k -> k != "User-Agent" })
+            val src = DefaultMediaSourceFactory(ctx).setDataSourceFactory(http).createMediaSource(MediaItem.fromUri(it.url))
+            player.setMediaSource(src); player.prepare(); player.playWhenReady = true
         }
         showNumber = true; delay(2200); showNumber = false
     }

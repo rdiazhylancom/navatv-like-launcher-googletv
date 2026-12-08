@@ -20,6 +20,8 @@ import androidx.compose.ui.platform.ComposeView
 import com.halotv.home.home.HomeView
 import com.halotv.home.ui.HaloUi
 import com.halotv.home.ui.Screen
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -108,6 +110,13 @@ class MainActivity : ComponentActivity(), SystemActions {
         lifecycleScope.launch { snapshotFlow { ui.channels to ui.playlistIsDemo }.collect { (ch, demo) -> homeView.setChannels(ch, demo) } }
         lifecycleScope.launch { snapshotFlow { ui.dark }.distinctUntilChanged().collect { homeView.applyTheme(it) } }
         lifecycleScope.launch { snapshotFlow { prefs.region to prefs.clock24 }.collect { homeView.refreshTexts() } }
+        // Keep the Compose layer out of measure/draw while nothing is on it (after exit animations finish).
+        lifecycleScope.launch {
+            snapshotFlow { ui.overlayActive || ui.toast != null }.distinctUntilChanged().collectLatest { busy ->
+                if (busy) composeView.visibility = View.VISIBLE
+                else { delay(450); composeView.visibility = View.GONE }
+            }
+        }
         lifecycleScope.launch {
             snapshotFlow { ui.overlayActive to (ui.screen == Screen.HOME) }.collect { (active, onHome) ->
                 homeView.visibility = if (onHome) View.VISIBLE else View.INVISIBLE

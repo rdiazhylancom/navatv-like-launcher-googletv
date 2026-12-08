@@ -88,6 +88,7 @@ fun HaloApp(
     ui: HaloUi,
 ) {
     val apps by repo.apps.collectAsState()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     var screen by ui::screen
     var searchOpen by ui::searchOpen
     var settingsOpen by ui::settingsOpen
@@ -116,7 +117,7 @@ fun HaloApp(
     }
     val onHome = remember(homeApps) { homeApps.map { it.pkg }.toSet() }
 
-    val channels: List<Channel> by produceState(Playlist.demo, prefs.playlistUrl) { value = Playlist.load(prefs.playlistUrl) }
+    val channels: List<Channel> by produceState(Playlist.demo, prefs.playlistUrl) { value = Playlist.load(ctx, prefs.playlistUrl) }
     val net by produceState(sys.netState()) { while (true) { value = sys.netState(); delay(5000) } }
     val hour by produceState(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
         while (true) { value = Calendar.getInstance().get(Calendar.HOUR_OF_DAY); delay(60_000) }
@@ -230,6 +231,7 @@ fun HaloApp(
                     onSound = { sys.openSettings(android.provider.Settings.ACTION_SOUND_SETTINGS) },
                     onAbout = { showToast("Halo TV ${sys.version} · ${apps.size} apps") },
                     onPower = { sys.power() },
+                    onClock = { prefs.toggleClock(); showToast(if (prefs.clock24) "Clock: 24-hour" else "Clock: 12-hour (AM/PM)") },
                     onMoreSettings = { settingsOpen = false; sys.openSettings(android.provider.Settings.ACTION_SETTINGS) },
                     onVolume = { sys.setVolume(it); volume = sys.volume() },
                 )

@@ -20,7 +20,7 @@ class Prefs(context: Context) {
         private set
     var playlistUrl by mutableStateOf(sp.getString("playlist", "")!!)
         private set
-    var clock24 by mutableStateOf(sp.getBoolean("clock24", true))
+    var clock24 by mutableStateOf(sp.getBoolean("clock24", false))
         private set
     var reduceMotion by mutableStateOf(sp.getBoolean("reduceMotion", false))
         private set

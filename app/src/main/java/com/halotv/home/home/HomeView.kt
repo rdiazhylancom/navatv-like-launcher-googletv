@@ -64,7 +64,11 @@ class HomeView(
     private val ease = DecelerateInterpolator(1.6f)
 
     private val wallpaper = ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_XY }
-    private val page = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; clipChildren = false; clipToPadding = false }
+    private val page = object : LinearLayout(context) {
+        // Measure at natural height (may be taller than the screen); the page slides up to reveal the bottom row.
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) =
+            super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+    }.apply { orientation = LinearLayout.VERTICAL; clipChildren = false; clipToPadding = false }
 
     // Top bar
     private val logo = TextView(context)
@@ -105,7 +109,7 @@ class HomeView(
         clipChildren = false
         addView(wallpaper, LayoutParams(MATCH, MATCH))
         page.setPadding(dp(48), dp(22), dp(48), dp(24))
-        addView(page, LayoutParams(MATCH, MATCH))
+        addView(page, LayoutParams(MATCH, WRAP))
 
         buildTopBar()
         buildHero()
@@ -126,7 +130,7 @@ class HomeView(
             lastFocus = new
             val inLive = isInside(new, liveRow)
             val target = if (inLive) {
-                val overflow = (page.top + liveRow.bottom + dp(20)) - height
+                val overflow = (page.top + liveRow.bottom + page.paddingBottom) - height
                 -overflow.coerceAtLeast(0).toFloat()
             } else 0f
             if (page.translationY != target) page.animate().translationY(target).setDuration(320).setInterpolator(ease).start()
@@ -164,7 +168,7 @@ class HomeView(
 
     fun setChannels(list: List<Channel>, demo: Boolean) {
         channels = list.take(60)
-        liveMeta.text = if (demo) "${list.size} · Demo" else "${list.size} · IPTV"
+        liveMeta.text = if (demo) "${list.size} · Dominican Republic" else "${list.size} · IPTV"
         liveAdapter.notifyDataSetChanged()
     }
 
@@ -240,6 +244,7 @@ class HomeView(
         heroIcon.scaleType = ImageView.ScaleType.CENTER_CROP
         heroIcon.outlineProvider = roundOutline(dp(36).toFloat())
         heroIcon.clipToOutline = true
+        heroIcon.forceHasOverlappingRendering(false)
         hero.addView(heroIcon, LayoutParams(dp(150), dp(150), Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = dp(36) })
 
         page.addView(hero, LinearLayout.LayoutParams(MATCH, dp(188)).apply { topMargin = dp(30) })
@@ -275,9 +280,6 @@ class HomeView(
             heroIcon.setImageBitmap(app.icon.asAndroidBitmap())
             heroIcon.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(340).setInterpolator(ease).start()
         } else heroIcon.setImageDrawable(null)
-        listOf(eyebrow, title, meta, desc).forEach { v ->
-            v.animate().cancel(); v.alpha = 0.25f; v.animate().alpha(1f).setDuration(240).setInterpolator(ease).start()
-        }
     }
 
     private fun updateFav() {
@@ -290,7 +292,7 @@ class HomeView(
     private fun tickClockOnce() {
         val now = Date()
         dateText.text = SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(now)
-        timeText.text = SimpleDateFormat(if (callbacks.clock24()) "HH:mm" else "h:mm", Locale.getDefault()).format(now)
+        timeText.text = SimpleDateFormat(if (callbacks.clock24()) "HH:mm" else "h:mm a", Locale.getDefault()).format(now)
     }
 
     private fun tickClock() {
@@ -366,9 +368,8 @@ class HomeView(
         val frame = root.getChildAt(0) as FrameLayout
         frame.foreground = if (focused) ring(dp(21).toFloat()) else null
         val s = if (focused) 1.12f else 1f
-        val z = if (focused) dp(10).toFloat() else 0f
-        if (animate) frame.animate().scaleX(s).scaleY(s).translationZ(z).setDuration(300).setInterpolator(ease).start()
-        else { frame.scaleX = s; frame.scaleY = s; frame.translationZ = z }
+        if (animate) frame.animate().scaleX(s).scaleY(s).setDuration(260).setInterpolator(ease).start()
+        else { frame.scaleX = s; frame.scaleY = s }
     }
 
     private inner class LiveAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
@@ -378,17 +379,23 @@ class HomeView(
 
         override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
             val card = holder.itemView as FrameLayout
-            val num = card.getChildAt(0) as TextView
-            val name = card.getChildAt(1) as TextView
+            val logo = card.getChildAt(0) as ImageView
+            val num = card.getChildAt(1) as TextView
+            val name = card.getChildAt(2) as TextView
             val ch = channels.getOrNull(position)
             val (a, b) = ChannelGradients[position % ChannelGradients.size]
-            card.tag = position
             if (ch != null) {
-                card.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(a.toArgb(), b.toArgb())).apply { cornerRadius = dp(12).toFloat() }
-                num.text = "${ch.number}"; num.setTextColor(0xFFFFFFFF.toInt())
-                name.text = ch.name; name.setTextColor(0xFFFFFFFF.toInt()); name.gravity = Gravity.START
+                val hasLogo = ch.logo.isNotBlank()
+                card.background = if (hasLogo) round(if (c.dark) 0xFF2E2950.toInt() else 0xFFFFFFFF.toInt(), dp(12).toFloat(), c.glassBorder.toArgb())
+                    else GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(a.toArgb(), b.toArgb())).apply { cornerRadius = dp(12).toFloat() }
+                LogoLoader.load(context, ch.logo, logo, dp(110))
+                num.text = "${ch.number}"
+                num.setTextColor(if (hasLogo) c.faintText.toArgb() else 0xFFFFFFFF.toInt())
+                name.text = ch.name
+                name.setTextColor(if (hasLogo) c.text.toArgb() else 0xFFFFFFFF.toInt())
                 card.setOnClickListener { callbacks.openChannel(position) }
             } else {
+                LogoLoader.load(context, "", logo, 0)
                 card.background = round(c.glassStrong.toArgb(), dp(12).toFloat(), c.glassBorder.toArgb())
                 num.text = ""
                 name.text = "+  Add your playlist"; name.setTextColor(c.text.toArgb())
@@ -401,17 +408,19 @@ class HomeView(
     private fun cardView(): View {
         val card = FrameLayout(context).apply {
             isFocusable = true; isClickable = true
-            setPadding(dp(10), dp(8), dp(10), dp(8))
+            setPadding(dp(10), dp(6), dp(10), dp(6))
             layoutParams = RecyclerView.LayoutParams(dp(150), dp(84)).apply { marginEnd = dp(14) }
         }
-        val num = TextView(context).apply { textSize = 11f; typeface = Typeface.DEFAULT_BOLD }
-        val name = TextView(context).apply { textSize = 12f; typeface = MEDIUM; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+        val logo = ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER; adjustViewBounds = false }
+        val num = TextView(context).apply { textSize = 10f; typeface = Typeface.DEFAULT_BOLD }
+        val name = TextView(context).apply { textSize = 11f; typeface = MEDIUM; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+        card.addView(logo, LayoutParams(MATCH, dp(46), Gravity.TOP).apply { topMargin = dp(4) })
         card.addView(num, LayoutParams(WRAP, WRAP, Gravity.TOP or Gravity.START))
         card.addView(name, LayoutParams(MATCH, WRAP, Gravity.BOTTOM or Gravity.START))
         card.setOnFocusChangeListener { v, has ->
             (v as FrameLayout).foreground = if (has) ring(dp(12).toFloat()) else null
             val s = if (has) 1.08f else 1f
-            v.animate().scaleX(s).scaleY(s).setDuration(200).setInterpolator(ease).start()
+            v.animate().scaleX(s).scaleY(s).setDuration(240).setInterpolator(ease).start()
         }
         return card
     }

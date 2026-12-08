@@ -44,7 +44,7 @@ fun rememberNow(): Date {
     return now
 }
 
-fun timeText(d: Date, h24: Boolean): String = SimpleDateFormat(if (h24) "HH:mm" else "h:mm", Locale.getDefault()).format(d)
+fun timeText(d: Date, h24: Boolean): String = SimpleDateFormat(if (h24) "HH:mm" else "h:mm a", Locale.getDefault()).format(d)
 fun shortDate(d: Date): String = SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(d)
 fun longDate(d: Date): String = SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(d)
 

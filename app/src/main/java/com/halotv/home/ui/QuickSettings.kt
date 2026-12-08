@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.NightsStay
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Speaker
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
@@ -88,6 +89,7 @@ fun QuickSettingsPanel(
     onAbout: () -> Unit,
     onPower: () -> Unit,
     onMoreSettings: () -> Unit,
+    onClock: () -> Unit,
     onVolume: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -107,6 +109,7 @@ fun QuickSettingsPanel(
         QsTile("Sound", "HDMI — TV", Icons.Outlined.Speaker, onClick = onSound),
         QsTile("About", "Halo TV $version", Icons.Outlined.Info, onClick = onAbout),
         QsTile("Power", "Turn off", Icons.Outlined.PowerSettingsNew, onClick = onPower),
+        QsTile("Clock", if (clock24) "24-hour (military)" else "12-hour (AM/PM)", Icons.Outlined.Schedule, onClick = onClock),
     )
 
     Column(
@@ -117,18 +120,18 @@ fun QuickSettingsPanel(
             .border(1.dp, c.glassBorder, RoundedCornerShape(22.dp))
             .padding(14.dp),
     ) {
-        Text(timeText(now, clock24), color = c.text, fontSize = 34.sp, fontWeight = FontWeight.Medium)
+        Text(timeText(now, clock24), color = c.text, fontSize = 28.sp, fontWeight = FontWeight.Medium)
         Text(longDate(now), color = c.subText, fontSize = 10.sp)
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
         tiles.chunked(2).forEachIndexed { ri, pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 pair.forEachIndexed { ci, t ->
-                    Tile(t, Modifier.weight(1f).then(if (ri == 0 && ci == 0) Modifier.focusRequester(first) else Modifier))
+                    Tile(t, (if (pair.size == 1) Modifier.fillMaxWidth() else Modifier.weight(1f)).then(if (ri == 0 && ci == 0) Modifier.focusRequester(first) else Modifier))
                 }
             }
-            Spacer(Modifier.height(7.dp))
+            Spacer(Modifier.height(6.dp))
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(2.dp))
         VolumeRow(volume, maxVolume, onVolume)
         Spacer(Modifier.height(7.dp))
         Tile(QsTile("More settings", "Google TV settings", Icons.Outlined.Settings, onClick = onMoreSettings), Modifier.fillMaxWidth())
@@ -159,7 +162,7 @@ private fun Tile(t: QsTile, modifier: Modifier) {
     Column(
         modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .height(48.dp)
+            .height(42.dp)
             .clip(shape)
             .background(bg, shape)
             .border(if (focused) 2.dp else 1.dp, if (focused) c.accent else c.glassBorder, shape)
