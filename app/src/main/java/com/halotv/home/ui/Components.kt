@@ -53,8 +53,8 @@ val Bouncy = androidx.compose.animation.core.tween<Float>(170, easing = androidx
 @Composable
 fun Modifier.glassSurface(shape: Shape, strong: Boolean = false): Modifier {
     val c = LocalHalo.current
+    if (!PerfFlags.glass) return this.background(if (c.dark) Color(0xFF2A2552) else Color(0xFFF7F6FC), shape)
     return this
-        .clip(shape)
         .background(if (strong) c.glassStrong else c.glass, shape)
         .border(1.dp, c.glassBorder, shape)
 }
@@ -76,7 +76,7 @@ fun AppTile(
     val c = LocalHalo.current
     val src = rememberFocusSource()
     val focused by src.collectIsFocusedAsState()
-    val scale by animateFloatAsState(if (focused) 1.12f else 1f, Bouncy, label = "scale")
+    val scale by animateFloatAsState(if (focused && PerfFlags.tileScale) 1.12f else 1f, Bouncy, label = "scale")
     val shape = RoundedCornerShape(size * 0.24f)
     Column(
         modifier

@@ -66,6 +66,7 @@ class MainActivity : ComponentActivity(), SystemActions {
     override fun onDestroy() { repo.unregister(); super.onDestroy() }
 
     private fun readExtras(i: Intent?) {
+        com.halotv.home.ui.PerfFlags.read(i)
         i?.getStringExtra("playlist")?.let { playlistOverride.value = it }
     }
 

@@ -84,7 +84,8 @@ fun HomeScreen(
         TopBar(Tab.HOME, net, clock24, onTab)
         Spacer(Modifier.height(30.dp))
 
-        HeroSection(heroProvider, favorites, region, onLaunch, onToggleFavorite)
+        if (PerfFlags.hero) HeroSection(heroProvider, favorites, region, onLaunch, onToggleFavorite)
+        else Spacer(Modifier.height(188.dp))
 
         Spacer(Modifier.height(22.dp))
         SectionLabel("Apps", region)
@@ -104,6 +105,14 @@ fun HomeScreen(
             item(key = "__add") { AddTile(onOpenStore) }
         }
 
+        if (PerfFlags.liveRow) LiveRow(channels, playlistIsDemo, onChannel, onAddPlaylist)
+        Spacer(Modifier.height(48.dp))
+    }
+}
+
+@Composable
+private fun LiveRow(channels: List<Channel>, playlistIsDemo: Boolean, onChannel: (Int) -> Unit, onAddPlaylist: () -> Unit) {
+    Column {
         Spacer(Modifier.height(10.dp))
         SectionLabel("Live TV", if (playlistIsDemo) "${channels.size} · Demo" else "${channels.size} · IPTV")
         LazyRow(
@@ -115,7 +124,6 @@ fun HomeScreen(
             }
             item(key = "__pl") { ChannelCard(null, channels.size, onAddPlaylist) }
         }
-        Spacer(Modifier.height(48.dp))
     }
 }
 
@@ -204,15 +212,9 @@ private fun HeroSection(
                 icon = if (fav) Icons.Filled.Star else Icons.Outlined.StarBorder,
             )
         }
-        androidx.compose.animation.Crossfade(
-            targetState = hero, animationSpec = tween(160), label = "heroIcon",
-            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 36.dp),
-        ) { app ->
-            if (app != null) {
-                val shape = RoundedCornerShape(36.dp)
-                Image(app.icon, null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(150.dp).graphicsLayer { shadowElevation = 0f }.clip(shape))
-            } else Spacer(Modifier.size(150.dp))
+        hero?.let { app ->
+            Image(app.icon, null, contentScale = ContentScale.Crop,
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 36.dp).size(150.dp).clip(RoundedCornerShape(36.dp)))
         }
     }
 }

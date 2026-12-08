@@ -50,7 +50,7 @@ fun LaunchSplash(app: TvApp, subtitle: String) {
         ) {
             val shape = RoundedCornerShape(22.dp)
             Image(app.icon, null, contentScale = ContentScale.Crop,
-                modifier = Modifier.size(84.dp).shadow(24.dp, shape).clip(shape))
+                modifier = Modifier.size(84.dp).clip(shape))
             Spacer(Modifier.height(14.dp))
             Text(app.label, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))

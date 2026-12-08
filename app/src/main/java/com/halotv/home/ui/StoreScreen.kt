@@ -95,7 +95,7 @@ fun StoreScreen(
                 if (app != null) {
                     val shape = RoundedCornerShape(26.dp)
                     Image(app.icon, null, contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(108.dp).shadow(8.dp, shape).clip(shape))
+                        modifier = Modifier.size(108.dp).clip(shape))
                     Spacer(Modifier.width(22.dp))
                     Column {
                         Eyebrow(app.category)

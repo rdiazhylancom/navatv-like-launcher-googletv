@@ -169,7 +169,8 @@ fun HaloApp(
             },
         ) {
             Box(Modifier.fillMaxSize()) {
-                HaloBackground(dark = colors.dark)
+                if (PerfFlags.wallpaper) HaloBackground(dark = colors.dark)
+                else Box(Modifier.fillMaxSize().background(colors.base))
                 Crossfade(screen, animationSpec = tween(220), label = "screen") { s ->
                     when (s) {
                         Screen.HOME -> HomeScreen(
@@ -259,7 +260,7 @@ fun HaloApp(
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 64.dp),
             ) {
                 Row(
-                    Modifier.shadow(12.dp, RoundedCornerShape(50)).glassSurface(RoundedCornerShape(50), strong = true)
+                    Modifier.glassSurface(RoundedCornerShape(50), strong = true)
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
