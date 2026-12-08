@@ -386,13 +386,13 @@ class HomeView(
             val (a, b) = ChannelGradients[position % ChannelGradients.size]
             if (ch != null) {
                 val hasLogo = ch.logo.isNotBlank()
-                card.background = if (hasLogo) round(if (c.dark) 0xFF1E1E21.toInt() else 0xFFFFFFFF.toInt(), dp(12).toFloat(), c.glassBorder.toArgb())
+                card.background = if (hasLogo) round(if (c.dark) 0xFFE4E4E8.toInt() else 0xFFFFFFFF.toInt(), dp(12).toFloat(), c.glassBorder.toArgb())
                     else GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(a.toArgb(), b.toArgb())).apply { cornerRadius = dp(12).toFloat() }
                 LogoLoader.load(context, ch.logo, logo, dp(110))
                 num.text = "${ch.number}"
-                num.setTextColor(if (hasLogo) c.faintText.toArgb() else 0xFFFFFFFF.toInt())
+                num.setTextColor(if (hasLogo) 0xFF8C8EA0.toInt() else 0xFFFFFFFF.toInt())
                 name.text = ch.name
-                name.setTextColor(if (hasLogo) c.text.toArgb() else 0xFFFFFFFF.toInt())
+                name.setTextColor(if (hasLogo) 0xFF14151E.toInt() else 0xFFFFFFFF.toInt())
                 card.setOnClickListener { callbacks.openChannel(position) }
             } else {
                 LogoLoader.load(context, "", logo, 0)

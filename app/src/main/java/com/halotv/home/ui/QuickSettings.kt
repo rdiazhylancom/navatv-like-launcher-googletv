@@ -162,18 +162,18 @@ private fun Tile(t: QsTile, modifier: Modifier) {
     Column(
         modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .height(42.dp)
+            .height(50.dp)
             .clip(shape)
             .background(bg, shape)
             .border(if (focused) 2.dp else 1.dp, if (focused) c.accent else c.glassBorder, shape)
             .clickable(interactionSource = src, indication = null, onClick = t.onClick)
-            .padding(horizontal = 9.dp, vertical = 6.dp),
+            .padding(horizontal = 9.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(t.icon, null, tint = fg, modifier = Modifier.size(11.dp))
         Spacer(Modifier.height(2.dp))
-        Text(t.title, color = fg, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        Text(t.subtitle, color = sub, fontSize = 8.sp, maxLines = 1)
+        Text(t.title, color = fg, fontSize = 10.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(t.subtitle, color = sub, fontSize = 8.sp, lineHeight = 11.sp, maxLines = 1)
     }
 }
 
