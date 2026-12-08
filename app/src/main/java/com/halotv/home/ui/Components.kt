@@ -9,6 +9,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,7 +49,7 @@ import androidx.compose.material.icons.filled.Check
 import com.halotv.home.data.TvApp
 
 /** Quick, overshoot-free focus motion (cheap on low-power TV chips). */
-val Bouncy = androidx.compose.animation.core.tween<Float>(170, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+val Bouncy = androidx.compose.animation.core.tween<Float>(200, easing = androidx.compose.animation.core.FastOutSlowInEasing)
 
 
 @Composable
@@ -181,3 +183,24 @@ fun Eyebrow(text: String, modifier: Modifier = Modifier) {
     val c = LocalHalo.current
     Text(text.uppercase(), color = c.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, modifier = modifier)
 }
+
+/** A non-lazy horizontal row (all tiles composed once, so scrolling never builds new items) with pivot scrolling. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun PivotRow(
+    modifier: Modifier = Modifier,
+    spacing: Dp = 12.dp,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides RowPivotSpec) {
+        Row(
+            modifier
+                .fillMaxWidth()
+                .horizontalScroll(androidx.compose.foundation.rememberScrollState())
+                .padding(vertical = 12.dp, horizontal = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(spacing),
+            content = content,
+        )
+    }
+}
+

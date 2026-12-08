@@ -124,11 +124,8 @@ fun StoreScreen(
         Spacer(Modifier.height(16.dp))
         groups.forEachIndexed { gi, (cat, list) ->
             SectionLabel(cat, "${list.size}")
-            LazyRow(
-                contentPadding = PaddingValues(vertical = 12.dp, horizontal = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                itemsIndexed(list, key = { _, a -> a.pkg }) { i, app ->
+            PivotRow(spacing = 12.dp) {
+                list.forEachIndexed { i, app ->
                     AppTile(
                         app, 62.dp,
                         onClick = { onToggle(app) },

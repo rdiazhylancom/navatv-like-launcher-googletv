@@ -29,3 +29,16 @@ object TvScrollSpec : BringIntoViewSpec {
         }
     }
 }
+
+/**
+ * Row behaviour like a TV launcher: once you move past the first few tiles, the row glides so the
+ * focused tile stays at a fixed spot, giving one continuous, evenly paced motion per press.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+object RowPivotSpec : BringIntoViewSpec {
+    @Suppress("OVERRIDE_DEPRECATION")
+    override val scrollAnimationSpec: AnimationSpec<Float> = tween(320, easing = FastOutSlowInEasing)
+
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
+        offset - containerSize * 0.30f
+}

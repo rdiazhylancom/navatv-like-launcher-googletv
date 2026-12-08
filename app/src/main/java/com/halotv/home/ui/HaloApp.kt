@@ -129,7 +129,10 @@ fun HaloApp(
         searchOpen = false; settingsOpen = false; playlistEntry = false; launching = null; screen = Screen.HOME
         delay(80); runCatching { firstTile.requestFocus() }
     }
-    LaunchedEffect(resumeSignal) { launching = null; volume = sys.volume() }
+    LaunchedEffect(resumeSignal) {
+        launching = null; volume = sys.volume()
+        if (!sys.homeButtonEnabled()) { delay(1500); showToast("Home button helper is off · Settings → Home button to turn it on") }
+    }
     LaunchedEffect(homeApps.isNotEmpty(), screen) {
         if (homeApps.isNotEmpty() && screen == Screen.HOME && !searchOpen && !settingsOpen) { delay(60); runCatching { firstTile.requestFocus() } }
     }

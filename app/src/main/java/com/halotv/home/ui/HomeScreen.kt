@@ -89,20 +89,18 @@ fun HomeScreen(
 
         Spacer(Modifier.height(22.dp))
         SectionLabel("Apps", region)
-        LazyRow(
-            contentPadding = PaddingValues(vertical = 12.dp, horizontal = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxWidth().padding(start = 0.dp),
-        ) {
-            itemsIndexed(apps, key = { _, a -> a.pkg }) { i, app ->
-                AppTile(
-                    app, 70.dp,
-                    onClick = { onLaunch(app) },
-                    onFocused = { onFocusApp(app) },
-                    modifier = if (i == 0) Modifier.focusRequester(firstTile) else Modifier,
-                )
+        PivotRow(spacing = 12.dp) {
+            apps.forEachIndexed { i, app ->
+                androidx.compose.runtime.key(app.pkg) {
+                    AppTile(
+                        app, 70.dp,
+                        onClick = { onLaunch(app) },
+                        onFocused = { onFocusApp(app) },
+                        modifier = if (i == 0) Modifier.focusRequester(firstTile) else Modifier,
+                    )
+                }
             }
-            item(key = "__add") { AddTile(onOpenStore) }
+            AddTile(onOpenStore)
         }
 
         if (PerfFlags.liveRow) LiveRow(channels, playlistIsDemo, onChannel, onAddPlaylist)
@@ -115,14 +113,9 @@ private fun LiveRow(channels: List<Channel>, playlistIsDemo: Boolean, onChannel:
     Column {
         Spacer(Modifier.height(10.dp))
         SectionLabel("Live TV", if (playlistIsDemo) "${channels.size} · Demo" else "${channels.size} · IPTV")
-        LazyRow(
-            contentPadding = PaddingValues(vertical = 12.dp, horizontal = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            itemsIndexed(channels, key = { i, ch -> "$i-${ch.url}" }) { i, ch ->
-                ChannelCard(ch, i) { onChannel(i) }
-            }
-            item(key = "__pl") { ChannelCard(null, channels.size, onAddPlaylist) }
+        PivotRow(spacing = 14.dp) {
+            channels.take(60).forEachIndexed { i, ch -> ChannelCard(ch, i) { onChannel(i) } }
+            ChannelCard(null, channels.size, onAddPlaylist)
         }
     }
 }
@@ -191,7 +184,7 @@ private fun HeroSection(
     val c = LocalHalo.current
     val target = heroProvider()
     // Let the focus ring move instantly; the hero catches up once focus settles.
-    val hero by androidx.compose.runtime.produceState(target, target) { kotlinx.coroutines.delay(110); value = target }
+    val hero by androidx.compose.runtime.produceState(target, target) { kotlinx.coroutines.delay(140); value = target }
     Box(Modifier.fillMaxWidth().height(188.dp)) {
         Column(Modifier.align(Alignment.TopStart).fillMaxWidth(0.58f)) {
             val app = hero
@@ -212,9 +205,10 @@ private fun HeroSection(
                 icon = if (fav) Icons.Filled.Star else Icons.Outlined.StarBorder,
             )
         }
-        hero?.let { app ->
-            Image(app.icon, null, contentScale = ContentScale.Crop,
-                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 36.dp).size(150.dp).clip(RoundedCornerShape(36.dp)))
+        androidx.compose.animation.Crossfade(hero, animationSpec = tween(220), label = "heroIcon",
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 36.dp)) { app ->
+            if (app != null) Image(app.icon, null, contentScale = ContentScale.Crop,
+                modifier = Modifier.size(150.dp).clip(RoundedCornerShape(36.dp)))
         }
     }
 }
