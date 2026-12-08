@@ -11,7 +11,16 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.ComposeView
+import com.halotv.home.home.HomeView
+import com.halotv.home.ui.HaloUi
+import com.halotv.home.ui.Screen
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.lifecycleScope
@@ -42,9 +51,15 @@ class MainActivity : ComponentActivity(), SystemActions {
         repo.register()
         lifecycleScope.launch { repo.refresh() }
         readExtras(intent)
-        setContent {
-            HaloApp(repo, prefs, this, homeSignal.intValue, resumeSignal.intValue, playlistOverride.value)
+        homeView = HomeView(this, ui, homeCallbacks)
+        composeView = ComposeView(this).apply {
+            setContent { HaloApp(repo, prefs, this@MainActivity, homeSignal.intValue, resumeSignal.intValue, playlistOverride.value, ui) }
         }
+        val root = FrameLayout(this).apply { clipChildren = false }
+        root.addView(homeView, FrameLayout.LayoutParams(-1, -1))
+        root.addView(composeView, FrameLayout.LayoutParams(-1, -1))
+        setContentView(root)
+        bindHome()
         // The wallpaper covers the whole screen; skip the window background fill (less overdraw).
         window.setBackgroundDrawable(null)
     }
@@ -54,6 +69,8 @@ class MainActivity : ComponentActivity(), SystemActions {
         readExtras(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME) || intent.getBooleanExtra(EXTRA_FROM_HOME_KEY, false) || intent.action == Intent.ACTION_MAIN) {
             homeSignal.intValue++
+            ui.closeAll()
+            homeView.post { homeView.focusFirst() }
         }
     }
 
@@ -62,6 +79,61 @@ class MainActivity : ComponentActivity(), SystemActions {
         HomeKeyService.ensureEnabled(this)
         resumeSignal.intValue++
         lifecycleScope.launch { repo.refresh() }
+    }
+
+    private lateinit var homeView: HomeView
+    private lateinit var composeView: ComposeView
+    private val ui = HaloUi()
+
+    private val homeCallbacks = object : HomeView.Callbacks {
+        override fun openSearch() = ui.openSearch()
+        override fun openSettings() { ui.settingsOpen = true }
+        override fun openPlayStore() = this@MainActivity.openPlayStore()
+        override fun openEditHome() { ui.screen = Screen.STORE }
+        override fun launch(app: TvApp) = ui.launch(app)
+        override fun toggleFavorite(app: TvApp) {
+            prefs.toggleFavorite(app.pkg)
+            ui.showToast(if (app.pkg in prefs.favorites) "“${app.label}” added to favorites" else "“${app.label}” removed from favorites")
+        }
+        override fun isFavorite(app: TvApp) = app.pkg in prefs.favorites
+        override fun openChannel(index: Int) { ui.liveStart = index; ui.screen = Screen.LIVE }
+        override fun addPlaylist() { ui.playlistEntry = true }
+        override fun region() = prefs.region
+        override fun clock24() = prefs.clock24
+    }
+
+    /** Feeds the view-based home screen and hands focus between it and the Compose overlays. */
+    private fun bindHome() {
+        lifecycleScope.launch { snapshotFlow { ui.homeApps }.collect { homeView.setApps(it) } }
+        lifecycleScope.launch { snapshotFlow { ui.channels to ui.playlistIsDemo }.collect { (ch, demo) -> homeView.setChannels(ch, demo) } }
+        lifecycleScope.launch { snapshotFlow { ui.dark }.distinctUntilChanged().collect { homeView.applyTheme(it) } }
+        lifecycleScope.launch { snapshotFlow { prefs.region to prefs.clock24 }.collect { homeView.refreshTexts() } }
+        lifecycleScope.launch {
+            snapshotFlow { ui.overlayActive to (ui.screen == Screen.HOME) }.collect { (active, onHome) ->
+                homeView.visibility = if (onHome) View.VISIBLE else View.INVISIBLE
+                if (active) {
+                    homeView.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                    composeView.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+                    composeView.isFocusable = true
+                    composeView.requestFocus()
+                } else {
+                    composeView.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                    composeView.clearFocus()
+                    homeView.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+                    homeView.post { homeView.restoreFocus() }
+                }
+            }
+        }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && ui.screen != Screen.LIVE) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_SETTINGS -> { ui.settingsOpen = !ui.settingsOpen; return true }
+                KeyEvent.KEYCODE_SEARCH -> { ui.openSearch(); return true }
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onDestroy() { repo.unregister(); super.onDestroy() }

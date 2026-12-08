@@ -36,7 +36,7 @@ fun HaloBackground(dark: Boolean, modifier: Modifier = Modifier) {
     )
 }
 
-private fun renderWallpaper(dark: Boolean, w: Int, h: Int): Bitmap {
+fun renderWallpaper(dark: Boolean, w: Int, h: Int): Bitmap {
     val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val c = Canvas(bmp)
     val base = (if (dark) DarkHalo.base else LightHalo.base).toArgb()

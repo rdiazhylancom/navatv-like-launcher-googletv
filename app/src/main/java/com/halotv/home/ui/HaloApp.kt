@@ -85,22 +85,23 @@ fun HaloApp(
     homeSignal: Int,
     resumeSignal: Int,
     playlistOverride: String?,
+    ui: HaloUi,
 ) {
     val apps by repo.apps.collectAsState()
-    var screen by remember { mutableStateOf(Screen.HOME) }
-    var searchOpen by remember { mutableStateOf(false) }
-    var settingsOpen by remember { mutableStateOf(false) }
-    var playlistEntry by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
-    var launching by remember { mutableStateOf<Pair<TvApp, SearchAction?>?>(null) }
-    var toast by remember { mutableStateOf<String?>(null) }
-    var toastId by remember { mutableIntStateOf(0) }
+    var screen by ui::screen
+    var searchOpen by ui::searchOpen
+    var settingsOpen by ui::settingsOpen
+    var playlistEntry by ui::playlistEntry
+    var query by ui::query
+    var launching by ui::launching
+    val toast by ui::toast
+    val toastId by ui::toastId
     var hero by remember { mutableStateOf<TvApp?>(null) }
-    var liveStart by remember { mutableIntStateOf(0) }
+    var liveStart by ui::liveStart
     var volume by remember { mutableStateOf(sys.volume()) }
     val firstTile = remember { FocusRequester() }
 
-    fun showToast(msg: String) { toast = msg; toastId++ }
+    fun showToast(msg: String) = ui.showToast(msg)
 
     LaunchedEffect(playlistOverride) { if (!playlistOverride.isNullOrBlank()) prefs.updatePlaylist(playlistOverride) }
 
@@ -122,19 +123,19 @@ fun HaloApp(
     }
     val dark = when (prefs.themeMode) { ThemeMode.AUTO -> hour !in 7..18; ThemeMode.LIGHT -> false; ThemeMode.DARK -> true }
     val colors = animateHalo(if (dark) DarkHalo else LightHalo)
+    androidx.compose.runtime.SideEffect {
+        ui.homeApps = homeApps; ui.channels = channels; ui.playlistIsDemo = prefs.playlistUrl.isBlank(); ui.dark = dark
+    }
+    LaunchedEffect(settingsOpen) { if (settingsOpen) volume = sys.volume() }
 
     // Home key: close everything and return focus to the first app.
     LaunchedEffect(homeSignal) {
         if (homeSignal == 0) return@LaunchedEffect
-        searchOpen = false; settingsOpen = false; playlistEntry = false; launching = null; screen = Screen.HOME
-        delay(80); runCatching { firstTile.requestFocus() }
+        ui.closeAll()
     }
     LaunchedEffect(resumeSignal) {
         launching = null; volume = sys.volume()
         if (!sys.homeButtonEnabled()) { delay(1500); showToast("Home button helper is off · Settings → Home button to turn it on") }
-    }
-    LaunchedEffect(homeApps.isNotEmpty(), screen) {
-        if (homeApps.isNotEmpty() && screen == Screen.HOME && !searchOpen && !settingsOpen) { delay(60); runCatching { firstTile.requestFocus() } }
     }
     LaunchedEffect(launching) {
         val l = launching ?: return@LaunchedEffect
@@ -142,7 +143,7 @@ fun HaloApp(
         if (l.second == null) sys.launch(l.first) else sys.search(l.second!!)
         delay(4000); launching = null
     }
-    LaunchedEffect(toastId) { if (toast != null) { delay(2200); toast = null } }
+    LaunchedEffect(toastId) { if (ui.toast != null) { delay(2200); ui.toast = null } }
 
     BackHandler {
         when {
@@ -172,11 +173,10 @@ fun HaloApp(
             },
         ) {
             Box(Modifier.fillMaxSize()) {
-                if (PerfFlags.wallpaper) HaloBackground(dark = colors.dark)
-                else Box(Modifier.fillMaxSize().background(colors.base))
+                if (screen != Screen.HOME) HaloBackground(dark = colors.dark)
                 Crossfade(screen, animationSpec = tween(220), label = "screen") { s ->
                     when (s) {
-                        Screen.HOME -> HomeScreen(
+                        Screen.HOME -> if (false) HomeScreen(
                             apps = homeApps, heroProvider = { hero?.takeIf { h -> h.pkg in onHome } ?: homeApps.firstOrNull() }, favorites = prefs.favorites, region = prefs.region,
                             channels = channels, playlistIsDemo = prefs.playlistUrl.isBlank(), net = net, clock24 = prefs.clock24,
                             firstTile = firstTile, onTab = ::onTab,
