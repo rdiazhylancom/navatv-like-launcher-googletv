@@ -386,7 +386,7 @@ class HomeView(
             val (a, b) = ChannelGradients[position % ChannelGradients.size]
             if (ch != null) {
                 val hasLogo = ch.logo.isNotBlank()
-                card.background = if (hasLogo) round(if (c.dark) 0xFF2E2950.toInt() else 0xFFFFFFFF.toInt(), dp(12).toFloat(), c.glassBorder.toArgb())
+                card.background = if (hasLogo) round(if (c.dark) 0xFF1E1E21.toInt() else 0xFFFFFFFF.toInt(), dp(12).toFloat(), c.glassBorder.toArgb())
                     else GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(a.toArgb(), b.toArgb())).apply { cornerRadius = dp(12).toFloat() }
                 LogoLoader.load(context, ch.logo, logo, dp(110))
                 num.text = "${ch.number}"

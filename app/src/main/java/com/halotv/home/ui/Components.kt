@@ -55,7 +55,7 @@ val Bouncy = androidx.compose.animation.core.tween<Float>(200, easing = androidx
 @Composable
 fun Modifier.glassSurface(shape: Shape, strong: Boolean = false): Modifier {
     val c = LocalHalo.current
-    if (!PerfFlags.glass) return this.background(if (c.dark) Color(0xFF2A2552) else Color(0xFFF7F6FC), shape)
+    if (!PerfFlags.glass) return this.background(if (c.dark) Color(0xFF1E1E21) else Color(0xFFF7F6FC), shape)
     return this
         .background(if (strong) c.glassStrong else c.glass, shape)
         .border(1.dp, c.glassBorder, shape)

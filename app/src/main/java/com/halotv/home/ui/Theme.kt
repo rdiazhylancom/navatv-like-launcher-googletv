@@ -44,17 +44,17 @@ val LightHalo = HaloColors(
 val DarkHalo = HaloColors(
     dark = true,
     text = Color.White,
-    subText = Color(0xFFB9B6D3),
-    faintText = Color(0xFF8A86A8),
+    subText = Color(0xFFB8B8BC),
+    faintText = Color(0xFF8A8A90),
     glass = Color.White.copy(alpha = 0.08f),
-    glassStrong = Color(0xFF2A2552).copy(alpha = 0.86f),
+    glassStrong = Color(0xFF1E1E21).copy(alpha = 0.92f),
     glassBorder = Color.White.copy(alpha = 0.14f),
     chip = Color.White.copy(alpha = 0.16f),
     accent = AccentDark,
-    accentSoft = Color(0xFF3A3672),
+    accentSoft = Color(0xFF2C2C30),
     primaryBtn = Color.White,
     primaryBtnText = Ink,
-    base = Color(0xFF1A1634),
+    base = Color(0xFF000000),
 )
 
 val LocalHalo = staticCompositionLocalOf { LightHalo }

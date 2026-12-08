@@ -40,9 +40,9 @@ fun renderWallpaper(dark: Boolean, w: Int, h: Int): Bitmap {
     val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val c = Canvas(bmp)
     val base = (if (dark) DarkHalo.base else LightHalo.base).toArgb()
-    val tint = (if (dark) Color(0xFF3A2D6E) else Color(0xFFDDEFC4)).toArgb()
-    val bloom = if (dark) Color(0xFF4A3384) else Color(0xFFE9F5C9)
-    val second = if (dark) Color(0xFF2E2158) else Color(0xFFE6E1FF)
+    val tint = (if (dark) Color(0xFF050505) else Color(0xFFDDEFC4)).toArgb()
+    val bloom = if (dark) Color(0xFF1A1A1C) else Color(0xFFE9F5C9)
+    val second = if (dark) Color(0xFF101011) else Color(0xFFE6E1FF)
     val p = Paint(Paint.ANTI_ALIAS_FLAG)
     p.shader = LinearGradient(0f, h * 0.2f, w.toFloat(), h * 0.4f, base, tint, Shader.TileMode.CLAMP)
     c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
@@ -53,7 +53,7 @@ fun renderWallpaper(dark: Boolean, w: Int, h: Int): Bitmap {
     p.shader = null
     p.style = Paint.Style.STROKE
     p.strokeWidth = 1.3f
-    p.color = (if (dark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.55f)).toArgb()
+    p.color = (if (dark) Color.White.copy(alpha = 0.04f) else Color.White.copy(alpha = 0.55f)).toArgb()
     for (i in 0 until 5) {
         val path = Path()
         val amp = h * (0.18f + 0.05f * i)

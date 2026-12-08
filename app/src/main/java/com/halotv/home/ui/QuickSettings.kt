@@ -116,7 +116,7 @@ fun QuickSettingsPanel(
         modifier
             .width(250.dp)
             .fillMaxHeight()
-            .background(if (c.dark) Color(0xFF241F47) else Color(0xFFF6F5FB), RoundedCornerShape(22.dp))
+            .background(if (c.dark) Color(0xFF161618) else Color(0xFFF6F5FB), RoundedCornerShape(22.dp))
             .border(1.dp, c.glassBorder, RoundedCornerShape(22.dp))
             .padding(14.dp),
     ) {
