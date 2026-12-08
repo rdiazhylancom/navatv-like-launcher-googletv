@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.NightsStay
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.PowerSettingsNew
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Speaker
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
@@ -86,6 +87,7 @@ fun QuickSettingsPanel(
     onSound: () -> Unit,
     onAbout: () -> Unit,
     onPower: () -> Unit,
+    onMoreSettings: () -> Unit,
     onVolume: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -128,6 +130,8 @@ fun QuickSettingsPanel(
         }
         Spacer(Modifier.height(4.dp))
         VolumeRow(volume, maxVolume, onVolume)
+        Spacer(Modifier.height(7.dp))
+        Tile(QsTile("More settings", "Google TV settings", Icons.Outlined.Settings, onClick = onMoreSettings), Modifier.fillMaxWidth())
         Spacer(Modifier.weight(1f))
         Row(Modifier.fillMaxWidth()) {
             Text("halo tv · $version", color = c.faintText, fontSize = 9.sp)

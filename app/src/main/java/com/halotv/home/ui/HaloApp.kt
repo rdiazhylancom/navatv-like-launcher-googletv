@@ -230,6 +230,7 @@ fun HaloApp(
                     onSound = { sys.openSettings(android.provider.Settings.ACTION_SOUND_SETTINGS) },
                     onAbout = { showToast("Halo TV ${sys.version} · ${apps.size} apps") },
                     onPower = { sys.power() },
+                    onMoreSettings = { settingsOpen = false; sys.openSettings(android.provider.Settings.ACTION_SETTINGS) },
                     onVolume = { sys.setVolume(it); volume = sys.volume() },
                 )
             }
