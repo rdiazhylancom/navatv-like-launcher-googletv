@@ -72,6 +72,7 @@ interface SystemActions {
     fun homeButtonEnabled(): Boolean
     fun openAccessibilitySettings()
     fun languageName(): String
+    fun openPlayStore()
     val version: String
 }
 
@@ -113,7 +114,6 @@ fun HaloApp(
         base.sortedBy { if (it.pkg in prefs.favorites) 0 else 1 }
     }
     val onHome = remember(homeApps) { homeApps.map { it.pkg }.toSet() }
-    if (hero == null || hero!!.pkg !in onHome && screen == Screen.HOME) hero = homeApps.firstOrNull()
 
     val channels: List<Channel> by produceState(Playlist.demo, prefs.playlistUrl) { value = Playlist.load(prefs.playlistUrl) }
     val net by produceState(sys.netState()) { while (true) { value = sys.netState(); delay(5000) } }
@@ -153,7 +153,7 @@ fun HaloApp(
 
     fun onTab(t: Tab) = when (t) {
         Tab.HOME -> { screen = Screen.HOME }
-        Tab.STORE -> { screen = Screen.STORE }
+        Tab.STORE -> { sys.openPlayStore() }
         Tab.SEARCH -> { query = ""; searchOpen = true }
         Tab.SETTINGS -> { volume = sys.volume(); settingsOpen = true }
     }
@@ -173,7 +173,7 @@ fun HaloApp(
                 Crossfade(screen, animationSpec = tween(220), label = "screen") { s ->
                     when (s) {
                         Screen.HOME -> HomeScreen(
-                            apps = homeApps, hero = hero, favorites = prefs.favorites, region = prefs.region,
+                            apps = homeApps, heroProvider = { hero?.takeIf { h -> h.pkg in onHome } ?: homeApps.firstOrNull() }, favorites = prefs.favorites, region = prefs.region,
                             channels = channels, playlistIsDemo = prefs.playlistUrl.isBlank(), net = net, clock24 = prefs.clock24,
                             firstTile = firstTile, onTab = ::onTab,
                             onFocusApp = { hero = it },
@@ -193,7 +193,8 @@ fun HaloApp(
                                 if (app.pkg in onHome) { prefs.setHome(cur - app.pkg); showToast("“${app.label}” removed from Home") }
                                 else { prefs.setHome(cur + app.pkg); showToast("“${app.label}” is on Home") }
                             },
-                            onFocusApp = { hero = it },
+                            onFocusApp = { },
+                            onGetMore = { sys.openPlayStore() },
                         )
                         Screen.LIVE -> LiveTvScreen(channels, liveStart, onExit = { screen = Screen.HOME })
                     }

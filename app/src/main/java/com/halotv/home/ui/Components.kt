@@ -110,7 +110,7 @@ fun AppTile(
             Spacer(Modifier.height(7.dp))
             Text(
                 app.label, color = c.text, fontSize = 11.sp, maxLines = 1,
-                fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Medium,
+                fontWeight = FontWeight.Medium,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.width(size + 16.dp),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )

@@ -60,7 +60,7 @@ import com.halotv.home.data.TvApp
 @Composable
 fun HomeScreen(
     apps: List<TvApp>,
-    hero: TvApp?,
+    heroProvider: () -> TvApp?,
     favorites: Set<String>,
     region: String,
     channels: List<Channel>,
@@ -84,53 +84,7 @@ fun HomeScreen(
         TopBar(Tab.HOME, net, clock24, onTab)
         Spacer(Modifier.height(30.dp))
 
-        Box(Modifier.fillMaxWidth().height(188.dp)) {
-            AnimatedContent(
-                targetState = hero,
-                transitionSpec = {
-                    fadeIn(tween(200, delayMillis = 60)) togetherWith fadeOut(tween(120))
-                },
-                contentKey = { it?.pkg },
-                label = "hero",
-                modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(0.58f),
-            ) { app ->
-                Column {
-                    Eyebrow(if (app != null) "Featured · ${app.category}" else "Welcome")
-                    Spacer(Modifier.height(6.dp))
-                    Text(app?.label ?: "Halo TV", color = c.text, fontSize = 38.sp, fontWeight = FontWeight.Bold, maxLines = 1, letterSpacing = (-0.5).sp)
-                    Spacer(Modifier.height(4.dp))
-                    Text(if (app != null) "$region  •  TV app" else "Your TV, calm and simple", color = c.subText, fontSize = 11.sp)
-                    Spacer(Modifier.height(7.dp))
-                    Text(app?.description ?: "Add apps from the Store to build your row.", color = c.subText, fontSize = 12.sp, maxLines = 2)
-                }
-            }
-            Row(Modifier.align(Alignment.BottomStart), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton("Open", { hero?.let(onLaunch) }, icon = Icons.Filled.PlayArrow, primary = true)
-                val fav = hero != null && hero.pkg in favorites
-                PillButton(
-                    if (fav) "In favorites" else "Add to favorites",
-                    { hero?.let(onToggleFavorite) },
-                    icon = if (fav) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                )
-            }
-            AnimatedContent(
-                targetState = hero,
-                transitionSpec = {
-                    (fadeIn(tween(220, delayMillis = 60)) + scaleIn(tween(260), initialScale = 0.94f)) togetherWith fadeOut(tween(120))
-                },
-                contentKey = { it?.pkg },
-                label = "heroIcon",
-                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 36.dp),
-            ) { app ->
-                if (app != null) {
-                    val shape = RoundedCornerShape(36.dp)
-                    Image(
-                        app.icon, null, contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(150.dp).shadow(10.dp, shape).clip(shape),
-                    )
-                } else Spacer(Modifier.size(150.dp))
-            }
-        }
+        HeroSection(heroProvider, favorites, region, onLaunch, onToggleFavorite)
 
         Spacer(Modifier.height(22.dp))
         SectionLabel("Apps", region)
@@ -214,6 +168,51 @@ fun ChannelCard(ch: Channel?, index: Int, onClick: () -> Unit) {
                 Text(ch.name, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 if (ch.group.isNotBlank()) Text(ch.group, color = Color.White.copy(alpha = 0.8f), fontSize = 9.sp, maxLines = 1)
             }
+        }
+    }
+}
+
+@Composable
+private fun HeroSection(
+    heroProvider: () -> TvApp?,
+    favorites: Set<String>,
+    region: String,
+    onLaunch: (TvApp) -> Unit,
+    onToggleFavorite: (TvApp) -> Unit,
+) {
+    val c = LocalHalo.current
+    val target = heroProvider()
+    // Let the focus ring move instantly; the hero catches up once focus settles.
+    val hero by androidx.compose.runtime.produceState(target, target) { kotlinx.coroutines.delay(110); value = target }
+    Box(Modifier.fillMaxWidth().height(188.dp)) {
+        Column(Modifier.align(Alignment.TopStart).fillMaxWidth(0.58f)) {
+            val app = hero
+            Eyebrow(if (app != null) "Featured · ${app.category}" else "Welcome")
+            Spacer(Modifier.height(6.dp))
+            Text(app?.label ?: "Halo TV", color = c.text, fontSize = 38.sp, fontWeight = FontWeight.Bold, maxLines = 1, letterSpacing = (-0.5).sp)
+            Spacer(Modifier.height(4.dp))
+            Text(if (app != null) "$region  •  TV app" else "Your TV, calm and simple", color = c.subText, fontSize = 11.sp)
+            Spacer(Modifier.height(7.dp))
+            Text(app?.description ?: "Add apps to build your row.", color = c.subText, fontSize = 12.sp, maxLines = 2)
+        }
+        Row(Modifier.align(Alignment.BottomStart), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PillButton("Open", { hero?.let(onLaunch) }, icon = Icons.Filled.PlayArrow, primary = true)
+            val fav = hero?.pkg in favorites
+            PillButton(
+                if (fav) "In favorites" else "Add to favorites",
+                { hero?.let(onToggleFavorite) },
+                icon = if (fav) Icons.Filled.Star else Icons.Outlined.StarBorder,
+            )
+        }
+        androidx.compose.animation.Crossfade(
+            targetState = hero, animationSpec = tween(160), label = "heroIcon",
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 36.dp),
+        ) { app ->
+            if (app != null) {
+                val shape = RoundedCornerShape(36.dp)
+                Image(app.icon, null, contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(150.dp).graphicsLayer { shadowElevation = 0f }.clip(shape))
+            } else Spacer(Modifier.size(150.dp))
         }
     }
 }

@@ -70,7 +70,7 @@ fun TopBar(current: Tab, net: NetState, clock24: Boolean, onTab: (Tab) -> Unit, 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PillButton("Home", { onTab(Tab.HOME) }, icon = Icons.Outlined.Home, compact = true, selected = current == Tab.HOME)
-            PillButton("Store", { onTab(Tab.STORE) }, icon = Icons.Outlined.Storefront, compact = true, selected = current == Tab.STORE)
+            PillButton("Store", { onTab(Tab.STORE) }, icon = Icons.Outlined.Storefront, compact = true)
             PillButton("Search", { onTab(Tab.SEARCH) }, icon = Icons.Outlined.Search, compact = true, selected = current == Tab.SEARCH)
             PillButton("Settings", { onTab(Tab.SETTINGS) }, icon = Icons.Outlined.Tune, compact = true, selected = current == Tab.SETTINGS)
         }

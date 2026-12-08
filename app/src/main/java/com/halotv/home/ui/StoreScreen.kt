@@ -59,6 +59,7 @@ fun StoreScreen(
     onHome: Set<String>,
     onToggle: (TvApp) -> Unit,
     onFocusApp: (TvApp) -> Unit,
+    onGetMore: () -> Unit = {},
 ) {
     val c = LocalHalo.current
     var focused by remember { mutableStateOf(all.firstOrNull()) }
@@ -74,18 +75,20 @@ fun StoreScreen(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Storefront, null, tint = c.accent, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Halo Store", color = c.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("Choose apps for Home", color = c.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(8.dp))
-            Text("${all.size} apps", color = c.faintText, fontSize = 10.sp)
+            Text("${all.size} installed", color = c.faintText, fontSize = 10.sp)
             Spacer(Modifier.weight(1f))
             Text("OK — add or remove  ·  Back — close", color = c.faintText, fontSize = 10.sp)
+            Spacer(Modifier.width(12.dp))
+            PillButton("Get more on Google Play", onGetMore, compact = true, selected = true)
         }
         Spacer(Modifier.height(22.dp))
 
         AnimatedContent(
             targetState = focused,
             contentKey = { it?.pkg },
-            transitionSpec = { fadeIn(tween(200, delayMillis = 60)) togetherWith fadeOut(tween(120)) },
+            transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(90)) },
             label = "storeHero",
         ) { app ->
             Row(Modifier.height(118.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -132,6 +132,12 @@ class MainActivity : ComponentActivity(), SystemActions {
         return enabled.split(':').any { it.equals(me, true) || it.equals(ComponentName(this, HomeKeyService::class.java).flattenToShortString(), true) }
     }
 
+    override fun openPlayStore() {
+        val pm = packageManager
+        val i = pm.getLeanbackLaunchIntentForPackage("com.android.vending") ?: pm.getLaunchIntentForPackage("com.android.vending")
+        if (i == null || !safeStart(i, quiet = true)) safeStart(Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=apps&c=apps")))
+    }
+
     override fun openAccessibilitySettings() = openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS)
 
     override fun languageName(): String = Locale.getDefault().getDisplayLanguage(Locale.getDefault()).replaceFirstChar { it.uppercase() }
