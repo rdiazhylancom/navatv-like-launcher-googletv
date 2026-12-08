@@ -273,7 +273,7 @@ class HomeView(
             heroIcon.animate().cancel()
             heroIcon.alpha = 0f; heroIcon.scaleX = 0.96f; heroIcon.scaleY = 0.96f
             heroIcon.setImageBitmap(app.icon.asAndroidBitmap())
-            heroIcon.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(280).setInterpolator(ease).start()
+            heroIcon.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(340).setInterpolator(ease).start()
         } else heroIcon.setImageDrawable(null)
         listOf(eyebrow, title, meta, desc).forEach { v ->
             v.animate().cancel(); v.alpha = 0.25f; v.animate().alpha(1f).setDuration(240).setInterpolator(ease).start()
@@ -367,7 +367,7 @@ class HomeView(
         frame.foreground = if (focused) ring(dp(21).toFloat()) else null
         val s = if (focused) 1.12f else 1f
         val z = if (focused) dp(10).toFloat() else 0f
-        if (animate) frame.animate().scaleX(s).scaleY(s).translationZ(z).setDuration(220).setInterpolator(ease).start()
+        if (animate) frame.animate().scaleX(s).scaleY(s).translationZ(z).setDuration(300).setInterpolator(ease).start()
         else { frame.scaleX = s; frame.scaleY = s; frame.translationZ = z }
     }
 

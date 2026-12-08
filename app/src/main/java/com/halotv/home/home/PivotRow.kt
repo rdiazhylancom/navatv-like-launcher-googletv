@@ -23,7 +23,7 @@ class PivotRow(context: Context) : RecyclerView(context) {
             ): Boolean {
                 val target = (parent.width * 0.30f).toInt()
                 val dx = child.left - target
-                if (dx != 0) parent.smoothScrollBy(dx, 0, glide, 300)
+                if (dx != 0) parent.smoothScrollBy(dx, 0, glide, 420)
                 return true
             }
         }
