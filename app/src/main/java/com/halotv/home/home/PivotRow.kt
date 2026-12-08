@@ -14,7 +14,7 @@ import androidx.recyclerview.widget.RecyclerView
  */
 class PivotRow(context: Context) : RecyclerView(context) {
     private var lastFocusedPos = 0
-    private val glide = DecelerateInterpolator(1.8f)
+    private val glide = android.view.animation.PathInterpolator(0.25f, 0.1f, 0.25f, 1f)
 
     init {
         layoutManager = object : LinearLayoutManager(context, HORIZONTAL, false) {
@@ -23,7 +23,7 @@ class PivotRow(context: Context) : RecyclerView(context) {
             ): Boolean {
                 val target = (parent.width * 0.30f).toInt()
                 val dx = child.left - target
-                if (dx != 0) parent.smoothScrollBy(dx, 0, glide, 340)
+                if (dx != 0) parent.smoothScrollBy(dx, 0, glide, 300)
                 return true
             }
         }
