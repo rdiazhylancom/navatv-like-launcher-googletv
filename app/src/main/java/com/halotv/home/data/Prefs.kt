@@ -1,0 +1,45 @@
+package com.halotv.home.data
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+enum class ThemeMode(val label: String) { AUTO("Auto"), LIGHT("Light"), DARK("Dark") }
+
+class Prefs(context: Context) {
+    private val sp = context.getSharedPreferences("halo", Context.MODE_PRIVATE)
+
+    var homeApps by mutableStateOf(sp.getString("home", null)?.split(',')?.filter { it.isNotBlank() })
+        private set
+    var favorites by mutableStateOf(sp.getStringSet("favs", emptySet())!!.toSet())
+        private set
+    var themeMode by mutableStateOf(ThemeMode.entries[sp.getInt("theme", 0).coerceIn(0, 2)])
+        private set
+    var region by mutableStateOf(sp.getString("region", "United States")!!)
+        private set
+    var playlistUrl by mutableStateOf(sp.getString("playlist", "")!!)
+        private set
+    var clock24 by mutableStateOf(sp.getBoolean("clock24", true))
+        private set
+    var reduceMotion by mutableStateOf(sp.getBoolean("reduceMotion", false))
+        private set
+
+    fun setHome(list: List<String>) { homeApps = list; sp.edit().putString("home", list.joinToString(",")).apply() }
+    fun toggleFavorite(pkg: String) {
+        favorites = if (pkg in favorites) favorites - pkg else favorites + pkg
+        sp.edit().putStringSet("favs", favorites).apply()
+    }
+    fun cycleTheme() { themeMode = ThemeMode.entries[(themeMode.ordinal + 1) % 3]; sp.edit().putInt("theme", themeMode.ordinal).apply() }
+    fun cycleRegion() {
+        val i = (REGIONS.indexOf(region) + 1) % REGIONS.size
+        region = REGIONS[i]; sp.edit().putString("region", region).apply()
+    }
+    fun updatePlaylist(url: String) { playlistUrl = url; sp.edit().putString("playlist", url).apply() }
+    fun toggleClock() { clock24 = !clock24; sp.edit().putBoolean("clock24", clock24).apply() }
+    fun toggleMotion() { reduceMotion = !reduceMotion; sp.edit().putBoolean("reduceMotion", reduceMotion).apply() }
+
+    companion object {
+        val REGIONS = listOf("United States", "United Kingdom", "Canada", "Mexico", "Spain", "Germany", "France", "Brazil", "Australia")
+    }
+}
