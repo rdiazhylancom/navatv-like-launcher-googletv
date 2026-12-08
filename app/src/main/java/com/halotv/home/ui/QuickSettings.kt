@@ -111,7 +111,8 @@ fun QuickSettingsPanel(
         modifier
             .width(250.dp)
             .fillMaxHeight()
-            .glassSurface(RoundedCornerShape(22.dp), strong = true)
+            .background(if (c.dark) Color(0xFF241F47) else Color(0xFFF6F5FB), RoundedCornerShape(22.dp))
+            .border(1.dp, c.glassBorder, RoundedCornerShape(22.dp))
             .padding(14.dp),
     ) {
         Text(timeText(now, clock24), color = c.text, fontSize = 34.sp, fontWeight = FontWeight.Medium)
