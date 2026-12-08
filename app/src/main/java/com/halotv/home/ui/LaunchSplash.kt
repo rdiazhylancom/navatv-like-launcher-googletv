@@ -35,7 +35,7 @@ import com.halotv.home.data.TvApp
 @Composable
 fun LaunchSplash(app: TvApp, subtitle: String) {
     val a = remember { Animatable(0f) }
-    LaunchedEffect(app.pkg) { a.animateTo(1f, tween(420)) }
+    LaunchedEffect(app.pkg) { a.animateTo(1f, tween(260)) }
     val light = lerp(app.color, Color.White, 0.55f)
     val mid = lerp(app.color, Color.White, 0.25f)
     Box(

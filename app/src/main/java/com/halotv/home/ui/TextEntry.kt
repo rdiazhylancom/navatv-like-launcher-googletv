@@ -32,7 +32,7 @@ fun TextEntry(title: String, hint: String, initial: String, onDone: (String) -> 
     var text by remember { mutableStateOf(initial) }
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(80); runCatching { first.requestFocus() } }
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f))) {
+    Box(Modifier.fillMaxSize().background(if (c.dark) Color(0xE6141129) else Color(0xD9EEEDF8))) {
         Column(Modifier.align(Alignment.Center).width(460.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.fillMaxWidth().glassSurface(RoundedCornerShape(16.dp), strong = true).padding(14.dp)) {
                 Eyebrow(title)

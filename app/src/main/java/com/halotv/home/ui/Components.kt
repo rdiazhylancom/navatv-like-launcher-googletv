@@ -46,7 +46,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import com.halotv.home.data.TvApp
 
-val Bouncy = spring<Float>(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow)
+/** Quick, overshoot-free focus motion (cheap on low-power TV chips). */
+val Bouncy = androidx.compose.animation.core.tween<Float>(170, easing = androidx.compose.animation.core.FastOutSlowInEasing)
 
 
 @Composable
@@ -76,7 +77,6 @@ fun AppTile(
     val src = rememberFocusSource()
     val focused by src.collectIsFocusedAsState()
     val scale by animateFloatAsState(if (focused) 1.12f else 1f, Bouncy, label = "scale")
-    val ring by animateDpAsState(if (focused) 3.dp else 0.dp, label = "ring")
     val shape = RoundedCornerShape(size * 0.24f)
     Column(
         modifier
@@ -88,7 +88,7 @@ fun AppTile(
             Modifier
                 .graphicsLayer { scaleX = scale; scaleY = scale }
                 .size(size + 10.dp)
-                .border(ring, c.accent.copy(alpha = if (focused) 0.95f else 0f), RoundedCornerShape(size * 0.3f))
+                .then(if (focused) Modifier.border(3.dp, c.accent, RoundedCornerShape(size * 0.3f)) else Modifier)
                 .padding(5.dp),
         ) {
             Image(
@@ -96,7 +96,6 @@ fun AppTile(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(size)
-                    .shadow(if (focused) 22.dp else 6.dp, shape, ambientColor = if (focused) c.accent else Color.Black, spotColor = if (focused) c.accent else Color.Black)
                     .clip(shape),
             )
             if (checked) {
@@ -108,7 +107,7 @@ fun AppTile(
             }
         }
         if (showLabel) {
-            Spacer(Modifier.height(if (focused) 9.dp else 5.dp))
+            Spacer(Modifier.height(7.dp))
             Text(
                 app.label, color = c.text, fontSize = 11.sp, maxLines = 1,
                 fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Medium,
@@ -151,7 +150,6 @@ fun PillButton(
     Row(
         modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .shadow(if (focused) 14.dp else 0.dp, shape, ambientColor = c.accent, spotColor = c.accent)
             .clip(shape)
             .background(bg, shape)
             .then(if (!primary && !compact && !focused) Modifier.border(1.dp, c.glassBorder, shape) else Modifier)

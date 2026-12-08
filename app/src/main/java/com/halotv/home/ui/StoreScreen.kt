@@ -85,14 +85,14 @@ fun StoreScreen(
         AnimatedContent(
             targetState = focused,
             contentKey = { it?.pkg },
-            transitionSpec = { (fadeIn(tween(320)) + slideInHorizontally(tween(380)) { it / 16 }) togetherWith fadeOut(tween(200)) },
+            transitionSpec = { fadeIn(tween(200, delayMillis = 60)) togetherWith fadeOut(tween(120)) },
             label = "storeHero",
         ) { app ->
             Row(Modifier.height(118.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (app != null) {
                     val shape = RoundedCornerShape(26.dp)
                     Image(app.icon, null, contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(108.dp).shadow(22.dp, shape, ambientColor = app.color, spotColor = app.color).clip(shape))
+                        modifier = Modifier.size(108.dp).shadow(8.dp, shape).clip(shape))
                     Spacer(Modifier.width(22.dp))
                     Column {
                         Eyebrow(app.category)

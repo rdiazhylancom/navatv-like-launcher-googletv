@@ -75,7 +75,7 @@ fun SearchScreen(
     }
     val youtube = apps.firstOrNull { it.pkg == "com.google.android.youtube.tv" }
 
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (c.dark) 0.35f else 0.12f))) {
+    Box(Modifier.fillMaxSize().background(if (c.dark) Color(0xE6141129) else Color(0xD9EEEDF8))) {
         Column(
             Modifier.align(Alignment.Center).width(440.dp).animateContentSize(),
             verticalArrangement = Arrangement.spacedBy(10.dp),

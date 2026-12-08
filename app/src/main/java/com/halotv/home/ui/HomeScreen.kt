@@ -88,8 +88,7 @@ fun HomeScreen(
             AnimatedContent(
                 targetState = hero,
                 transitionSpec = {
-                    (fadeIn(tween(380)) + slideInVertically(tween(420)) { it / 10 }) togetherWith
-                        (fadeOut(tween(220)) + slideOutVertically(tween(260)) { -it / 14 })
+                    fadeIn(tween(200, delayMillis = 60)) togetherWith fadeOut(tween(120))
                 },
                 contentKey = { it?.pkg },
                 label = "hero",
@@ -117,8 +116,7 @@ fun HomeScreen(
             AnimatedContent(
                 targetState = hero,
                 transitionSpec = {
-                    (fadeIn(tween(420)) + scaleIn(tween(520), initialScale = 0.86f)) togetherWith
-                        (fadeOut(tween(260)) + scaleOut(tween(300), targetScale = 1.06f))
+                    (fadeIn(tween(220, delayMillis = 60)) + scaleIn(tween(260), initialScale = 0.94f)) togetherWith fadeOut(tween(120))
                 },
                 contentKey = { it?.pkg },
                 label = "heroIcon",
@@ -128,7 +126,7 @@ fun HomeScreen(
                     val shape = RoundedCornerShape(36.dp)
                     Image(
                         app.icon, null, contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(150.dp).shadow(30.dp, shape, ambientColor = app.color, spotColor = app.color).clip(shape),
+                        modifier = Modifier.size(150.dp).shadow(10.dp, shape).clip(shape),
                     )
                 } else Spacer(Modifier.size(150.dp))
             }
@@ -202,7 +200,6 @@ fun ChannelCard(ch: Channel?, index: Int, onClick: () -> Unit) {
         Modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .size(150.dp, 84.dp)
-            .shadow(if (focused) 18.dp else 4.dp, shape, ambientColor = c.accent, spotColor = c.accent)
             .clip(shape)
             .background(if (ch == null) Brush.linearGradient(listOf(c.glassStrong, c.glass)) else Brush.linearGradient(listOf(a, b)))
             .border(if (focused) 3.dp else 1.dp, if (focused) c.accent else Color.White.copy(alpha = 0.5f), shape)

@@ -5,6 +5,7 @@ import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
 
+@androidx.compose.runtime.Immutable
 data class Channel(val number: Int, val name: String, val group: String, val url: String)
 
 object Playlist {

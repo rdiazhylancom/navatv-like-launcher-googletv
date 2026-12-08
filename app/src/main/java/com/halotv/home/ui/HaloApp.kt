@@ -75,6 +75,7 @@ interface SystemActions {
     val version: String
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun HaloApp(
     repo: AppRepository,
@@ -157,7 +158,7 @@ fun HaloApp(
         Tab.SETTINGS -> { volume = sys.volume(); settingsOpen = true }
     }
 
-    CompositionLocalProvider(LocalHalo provides colors) {
+    CompositionLocalProvider(LocalHalo provides colors, androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides TvScrollSpec) {
         Box(
             Modifier.fillMaxSize().background(colors.base).onPreviewKeyEvent {
                 if (it.type == KeyEventType.KeyDown && it.key == Key.Menu && screen != Screen.LIVE) {
@@ -167,10 +168,9 @@ fun HaloApp(
                 } else false
             },
         ) {
-            val blurred = searchOpen || playlistEntry
-            Box(Modifier.fillMaxSize().then(if (blurred && Build.VERSION.SDK_INT >= 31) Modifier.blur(18.dp) else Modifier)) {
-                HaloBackground(tint = hero?.color ?: Color(0xFF8E8BFF), dark = colors.dark, animate = !prefs.reduceMotion)
-                Crossfade(screen, animationSpec = tween(450), label = "screen") { s ->
+            Box(Modifier.fillMaxSize()) {
+                HaloBackground(dark = colors.dark)
+                Crossfade(screen, animationSpec = tween(220), label = "screen") { s ->
                     when (s) {
                         Screen.HOME -> HomeScreen(
                             apps = homeApps, hero = hero, favorites = prefs.favorites, region = prefs.region,
@@ -201,12 +201,12 @@ fun HaloApp(
             }
 
             AnimatedVisibility(
-                settingsOpen, enter = fadeIn(tween(250)), exit = fadeOut(tween(250)),
+                settingsOpen, enter = fadeIn(tween(200)), exit = fadeOut(tween(160)),
             ) { Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (colors.dark) 0.25f else 0.06f))) }
             AnimatedVisibility(
                 settingsOpen,
-                enter = slideInHorizontally(tween(420)) { it } + fadeIn(tween(300)),
-                exit = slideOutHorizontally(tween(320)) { it } + fadeOut(tween(250)),
+                enter = slideInHorizontally(tween(240, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { it / 3 } + fadeIn(tween(200)),
+                exit = slideOutHorizontally(tween(200)) { it / 3 } + fadeOut(tween(160)),
                 modifier = Modifier.align(Alignment.CenterEnd).padding(top = 18.dp, bottom = 18.dp, end = 22.dp),
             ) {
                 QuickSettingsPanel(
@@ -229,7 +229,7 @@ fun HaloApp(
                 )
             }
 
-            AnimatedVisibility(searchOpen, enter = fadeIn(tween(260)) + slideInVertically(tween(320)) { it / 12 }, exit = fadeOut(tween(200))) {
+            AnimatedVisibility(searchOpen, enter = fadeIn(tween(180)), exit = fadeOut(tween(140))) {
                 SearchScreen(
                     query = query, onQuery = { query = it }, apps = apps,
                     onAction = { a ->

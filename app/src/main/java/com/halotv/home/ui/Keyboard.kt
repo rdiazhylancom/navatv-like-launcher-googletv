@@ -116,7 +116,6 @@ private fun RowScope.Key(
             .weight(weight)
             .height(30.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .shadow(if (focused) 12.dp else 1.dp, shape, ambientColor = c.accent, spotColor = c.accent)
             .background(bg, shape)
             .then(if (focused) Modifier.border(2.dp, Color.White.copy(alpha = 0.85f), shape) else Modifier)
             .clickable(interactionSource = src, indication = null, onClick = onClick),

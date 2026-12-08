@@ -111,7 +111,6 @@ fun QuickSettingsPanel(
         modifier
             .width(250.dp)
             .fillMaxHeight()
-            .shadow(30.dp, RoundedCornerShape(22.dp))
             .glassSurface(RoundedCornerShape(22.dp), strong = true)
             .padding(14.dp),
     ) {
