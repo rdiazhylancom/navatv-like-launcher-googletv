@@ -36,9 +36,28 @@ class Prefs(context: Context) {
         private set
 
     fun setHome(list: List<String>) { homeApps = list; sp.edit().putString("home", list.joinToString(",")).apply() }
+    /** Favoriting pins the app to the front and remembers where it was; unfavoriting puts it back there. */
     fun toggleFavorite(pkg: String) {
-        favorites = if (pkg in favorites) favorites - pkg else favorites + pkg
-        sp.edit().putStringSet("favs", favorites).apply()
+        val orig = (sp.getStringSet("favOrig", emptySet()) ?: emptySet()).associate { it.substringBefore('|') to it.substringAfter('|').toInt() }.toMutableMap()
+        val order = homeApps
+        if (pkg in favorites) {
+            favorites = favorites - pkg
+            val idx = orig.remove(pkg)
+            if (order != null && pkg in order) {
+                val rest = order - pkg
+                // Other favorites stay pinned in front of it.
+                val pinned = rest.count { it in favorites }
+                setHome(rest.toMutableList().apply { add((idx ?: size).coerceIn(pinned, size), pkg) })
+            }
+        } else {
+            favorites = favorites + pkg
+            if (order != null) {
+                val at = order.indexOf(pkg)
+                if (at >= 0) orig[pkg] = at
+                setHome(listOf(pkg) + (order - pkg))
+            }
+        }
+        sp.edit().putStringSet("favs", favorites).putStringSet("favOrig", orig.map { "${it.key}|${it.value}" }.toSet()).apply()
     }
     fun cycleTheme() { themeMode = ThemeMode.entries[(themeMode.ordinal + 1) % 3]; sp.edit().putInt("theme", themeMode.ordinal).apply() }
     fun cycleRegion() {

@@ -207,29 +207,31 @@ class HomeView(
 
     private fun styleAvatar(focused: Boolean) {
         val name = callbacks.profileName()
-        avatar.text = name.firstOrNull()?.uppercase() ?: "\uD83D\uDC64"
+        avatar.text = name.firstOrNull()?.takeIf { it.isLetterOrDigit() }?.uppercase() ?: ""
         avatar.setTextColor(0xFFFFFFFF.toInt())
         avatar.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF8E8BFF.toInt(), 0xFF4A3FD6.toInt())).apply {
             shape = GradientDrawable.OVAL
             if (focused) setStroke(dp(2), 0xFFFFFFFF.toInt()) else setStroke(dp(1), c.glassBorder.toArgb())
         }
+        // No readable name: draw a person glyph instead of a question mark.
+        avatar.foreground = if (avatar.text.isEmpty()) PersonGlyph() else null
     }
 
     // ---------- building ----------
 
     private fun buildTopBar() {
         val bar = FrameLayout(context).apply { clipChildren = false }
-        val logoRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM }
+        val logoRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         logo.text = "halo"; logo.textSize = 15f; logo.typeface = Typeface.DEFAULT_BOLD; logo.letterSpacing = 0.02f
         logoTv.text = " tv"; logoTv.textSize = 8f; logoTv.typeface = MEDIUM
-        logoRow.addView(logo); logoRow.addView(logoTv)
         // Round profile badge next to the logo, like Google TV's own home: OK opens the profile picker.
-        avatar.gravity = Gravity.CENTER; avatar.textSize = 12f; avatar.typeface = Typeface.DEFAULT_BOLD
+        avatar.gravity = Gravity.CENTER; avatar.textSize = 17f; avatar.typeface = Typeface.DEFAULT_BOLD
         avatar.isFocusable = true; avatar.isClickable = true
         styleAvatar(false)
         makeFocusable(avatar, 1.15f) { focused -> styleAvatar(focused) }
         avatar.setOnClickListener { callbacks.openProfiles() }
-        logoRow.addView(avatar, LinearLayout.LayoutParams(dp(26), dp(26)).apply { marginStart = dp(14); bottomMargin = dp(-3) })
+        logoRow.addView(avatar, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) })
+        logoRow.addView(logo); logoRow.addView(logoTv, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(5) })
         bar.addView(logoRow, LayoutParams(WRAP, WRAP, Gravity.START or Gravity.CENTER_VERTICAL))
 
         navPills.orientation = LinearLayout.HORIZONTAL
@@ -322,6 +324,10 @@ class HomeView(
     private fun updateFav() {
         val fav = heroApp?.let(callbacks::isFavorite) == true
         favBtn.text = if (fav) "★  In favorites" else "☆  Add to favorites"
+        for (i in 0 until appsRow.childCount) {
+            val v = appsRow.getChildAt(i); val a = v.tag as? TvApp ?: continue
+            (v as? ViewGroup)?.getChildAt(0)?.let { f -> (f as? ViewGroup)?.findViewWithTag<View>("star")?.visibility = if (callbacks.isFavorite(a)) VISIBLE else GONE }
+        }
     }
 
     // ---------- clock ----------
@@ -678,4 +684,18 @@ class HomeView(
         const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
         val MEDIUM: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
+}
+
+/** Simple head-and-shoulders glyph for profiles whose name can't be read. */
+private class PersonGlyph : android.graphics.drawable.Drawable() {
+    private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
+    override fun draw(c: android.graphics.Canvas) {
+        val w = bounds.width().toFloat(); val h = bounds.height().toFloat(); val cx = bounds.exactCenterX()
+        c.drawCircle(cx, bounds.top + h * 0.38f, w * 0.16f, p)
+        c.save(); c.clipRect(bounds.left.toFloat(), bounds.top + h * 0.58f, bounds.right.toFloat(), bounds.top + h * 0.82f)
+        c.drawOval(cx - w * 0.27f, bounds.top + h * 0.58f, cx + w * 0.27f, bounds.top + h * 1.15f, p); c.restore()
+    }
+    override fun setAlpha(a: Int) { p.alpha = a }
+    override fun setColorFilter(f: android.graphics.ColorFilter?) { p.colorFilter = f }
+    @Suppress("DEPRECATION") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
 }
