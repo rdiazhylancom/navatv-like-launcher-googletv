@@ -118,7 +118,11 @@ fun HaloApp(
     val onHome = remember(homeApps) { homeApps.map { it.pkg }.toSet() }
 
     val allChannels: List<Channel> by produceState(Playlist.demo, prefs.playlistUrl) { value = Playlist.load(ctx, prefs.playlistUrl) }
-    val channels = remember(allChannels, prefs.hiddenChannels) { allChannels.filter { it.url !in prefs.hiddenChannels } }
+    val channels = remember(allChannels, prefs.hiddenChannels, prefs.channelOrder) {
+        val visible = allChannels.filter { it.url !in prefs.hiddenChannels }
+        val order = prefs.channelOrder?.withIndex()?.associate { (i, u) -> u to i }
+        if (order == null) visible else visible.withIndex().sortedBy { (i, ch) -> order[ch.url] ?: (10_000 + i) }.map { it.value }
+    }
     val net by produceState(sys.netState()) { while (true) { value = sys.netState(); delay(5000) } }
     val hour by produceState(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
         while (true) { value = Calendar.getInstance().get(Calendar.HOUR_OF_DAY); delay(60_000) }

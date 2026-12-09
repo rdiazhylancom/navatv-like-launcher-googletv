@@ -58,6 +58,7 @@ class HomeView(
         fun region(): String
         fun clock24(): Boolean
         fun saveOrder(pkgs: List<String>)
+        fun saveChannelOrder(urls: List<String>)
         fun hideChannel(ch: Channel)
         fun restoreChannels()
     }
@@ -175,7 +176,11 @@ class HomeView(
     }
 
     fun setChannels(list: List<Channel>, demo: Boolean) {
-        val keepPos = liveRow.focusedChild?.let { liveRow.getChildAdapterPosition(it) } ?: -1
+        if (movingCh != null && list.map { it.url } == channels.map { it.url }) return
+        movingCh = null
+        val keepPos = pendingFocusUrl?.let { u -> list.indexOfFirst { it.url == u } }?.takeIf { it >= 0 }
+            ?: liveRow.focusedChild?.let { liveRow.getChildAdapterPosition(it) } ?: -1
+        pendingFocusUrl = null
         channels = list.take(60)
         liveMeta.text = if (demo) "${list.size} · DR broadcast" else "${list.size} · IPTV"
         liveAdapter.notifyDataSetChanged()
@@ -331,6 +336,7 @@ class HomeView(
                 label.text = app.label
                 root.setOnClickListener { if (moving == null) callbacks.launch(app) }
                 root.setOnLongClickListener { startMove(root); true }
+                frame.findViewWithTag<View>("star")?.visibility = if (callbacks.isFavorite(app)) VISIBLE else GONE
                 root.tag = app
             } else {
                 icon.setImageDrawable(null)
@@ -338,6 +344,7 @@ class HomeView(
                 label.text = "Add apps"
                 root.setOnClickListener { callbacks.openEditHome() }
                 root.setOnLongClickListener(null)
+                frame.findViewWithTag<View>("star")?.visibility = GONE
                 root.tag = null
             }
             setTileFocused(root, root.isFocused, animate = false)
@@ -365,6 +372,11 @@ class HomeView(
             val plus = TextView(context).apply { text = "+"; textSize = 26f; gravity = Gravity.CENTER; setTextColor(c.subText.toArgb()) }
             frame.addView(plus, LayoutParams(dp(70), dp(70)).apply { leftMargin = 0 })
         }
+        val star = TextView(context).apply {
+            text = "★"; textSize = 11f; gravity = Gravity.CENTER; tag = "star"; visibility = GONE
+            setTextColor(0xFFFFFFFF.toInt()); background = round(0xFFFFB020.toInt(), dp(10).toFloat())
+        }
+        frame.addView(star, LayoutParams(dp(20), dp(20), Gravity.TOP or Gravity.END))
         root.addView(frame, LinearLayout.LayoutParams(dp(80), dp(80)))
         val label = TextView(context).apply {
             textSize = 11f; typeface = MEDIUM; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; gravity = Gravity.CENTER
@@ -409,7 +421,8 @@ class HomeView(
                 card.setOnClickListener {
                     if (removeArmed == ch.url) { removeArmed = null; callbacks.hideChannel(ch) } else callbacks.openChannel(position)
                 }
-                card.setOnLongClickListener { removeArmed = ch.url; name.text = "OK: remove · Back: keep"; name.setTextColor(0xFFE5484D.toInt()); card.foreground = moveRing(dp(12).toFloat(), 0xFFE5484D.toInt()); true }
+                card.setOnLongClickListener { startChMove(card, ch); true }
+                if (removeArmed == ch.url) { name.text = "OK: remove · Back: keep"; name.setTextColor(0xFFE5484D.toInt()) }
             } else {
                 LogoLoader.load(context, "", logo, 0)
                 card.background = round(c.glassStrong.toArgb(), dp(12).toFloat(), c.glassBorder.toArgb())
@@ -418,7 +431,12 @@ class HomeView(
                 card.setOnClickListener { callbacks.addPlaylist() }
                 card.setOnLongClickListener { callbacks.restoreChannels(); true }
             }
-            card.foreground = if (card.isFocused) ring(dp(12).toFloat()) else null
+            card.foreground = when {
+                ch != null && removeArmed == ch.url -> moveRing(dp(12).toFloat(), 0xFFE5484D.toInt())
+                ch != null && movingCh?.url == ch.url -> moveRing(dp(12).toFloat())
+                card.isFocused -> ring(dp(12).toFloat())
+                else -> null
+            }
         }
     }
 
@@ -436,7 +454,7 @@ class HomeView(
         card.addView(name, LayoutParams(MATCH, WRAP, Gravity.BOTTOM or Gravity.START))
         card.setOnFocusChangeListener { v, has ->
             if (!has && removeArmed != null) { removeArmed = null; liveAdapter.notifyItemChanged(liveRow.getChildAdapterPosition(v)) }
-            (v as FrameLayout).foreground = if (has) ring(dp(12).toFloat()) else null
+            (v as FrameLayout).foreground = if (has && movingCh != null) moveRing(dp(12).toFloat()) else if (has) ring(dp(12).toFloat()) else null
             val s = if (has) 1.08f else 1f
             v.animate().scaleX(s).scaleY(s).setDuration(240).setInterpolator(ease).start()
         }
@@ -489,6 +507,54 @@ class HomeView(
     // ---------- reorder apps (hold OK on a tile, then ◀ ▶, OK/Back to finish) ----------
     private var moving: TvApp? = null
     private var pendingFocusPkg: String? = null
+    private var movingCh: Channel? = null
+    private var pendingFocusUrl: String? = null
+
+    // ---------- reorder channels (hold OK, ◀ ▶, OK to finish, ▼ to remove) ----------
+    private fun startChMove(card: View, ch: Channel) {
+        movingCh = ch
+        card.isPressed = false
+        liveMeta.text = "Moving “${ch.name}” · ◀ ▶ move · OK done · ▼ remove"
+        liveMeta.setTextColor(0xFFFFB020.toInt())
+        (card as FrameLayout).foreground = moveRing(dp(12).toFloat())
+    }
+
+    private fun finishChMove(save: Boolean = true) {
+        val ch = movingCh ?: return
+        movingCh = null
+        liveMeta.setTextColor(c.faintText.toArgb())
+        liveMeta.text = "${channels.size} · DR broadcast"
+        pendingFocusUrl = ch.url
+        val pos = channels.indexOfFirst { it.url == ch.url }
+        liveAdapter.notifyItemChanged(pos)
+        if (save) callbacks.saveChannelOrder(channels.map { it.url })
+    }
+
+    private fun chMoveKey(event: android.view.KeyEvent): Boolean {
+        val ch = movingCh ?: return false
+        if (event.action != android.view.KeyEvent.ACTION_DOWN) return true
+        if (event.repeatCount > 0 && event.keyCode in setOf(android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER)) return true
+        val from = channels.indexOfFirst { it.url == ch.url }
+        val to = when (event.keyCode) {
+            android.view.KeyEvent.KEYCODE_DPAD_LEFT -> from - 1
+            android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> from + 1
+            android.view.KeyEvent.KEYCODE_DPAD_DOWN -> {
+                finishChMove(); removeArmed = ch.url; liveAdapter.notifyItemChanged(from); return true
+            }
+            android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER, android.view.KeyEvent.KEYCODE_BACK,
+            android.view.KeyEvent.KEYCODE_DPAD_UP -> { finishChMove(); return true }
+            else -> return true
+        }
+        if (from < 0 || to < 0 || to >= channels.size) return true
+        channels = channels.toMutableList().apply { add(to, removeAt(from)) }
+        liveAdapter.notifyItemMoved(from, to)
+        liveRow.post {
+            val v = liveRow.layoutManager?.findViewByPosition(to) ?: return@post
+            v.requestFocus()
+            liveRow.layoutManager?.requestChildRectangleOnScreen(liveRow, v, android.graphics.Rect(0, 0, v.width, v.height), false)
+        }
+        return true
+    }
     private var removeArmed: String? = null
 
     private fun startMove(tile: LinearLayout) {
@@ -539,6 +605,7 @@ class HomeView(
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         if (event.action == android.view.KeyEvent.ACTION_UP && event.keyCode == swallowUp) { swallowUp = -1; return true }
         if (moving != null && moveKey(event)) { if (moving == null) swallowUp = event.keyCode; return true }
+        if (movingCh != null && chMoveKey(event)) { if (movingCh == null) swallowUp = event.keyCode; return true }
         if (removeArmed != null && event.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
             if (event.action == android.view.KeyEvent.ACTION_UP) {
                 val pos = channels.indexOfFirst { it.url == removeArmed }
