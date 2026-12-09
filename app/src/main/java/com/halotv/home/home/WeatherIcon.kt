@@ -69,3 +69,36 @@ class WeatherIcon(private val code: Int, private val night: Boolean) : Drawable(
     override fun setColorFilter(f: ColorFilter?) { p.colorFilter = f }
     @Suppress("DEPRECATION") override fun getOpacity() = PixelFormat.TRANSLUCENT
 }
+
+/** Small outline icons for the top navigation (Home, Store, Search, Settings). */
+class NavIcon(private val kind: String) : Drawable() {
+    var color: Int = 0xFF000000.toInt()
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; strokeWidth = 1.9f }
+    override fun draw(c: Canvas) {
+        val s = minOf(bounds.width(), bounds.height()) / 24f
+        p.color = color
+        c.save(); c.translate(bounds.left.toFloat(), bounds.top.toFloat()); c.scale(s, s)
+        when (kind) {
+            "Home" -> {
+                c.drawPath(Path().apply { moveTo(3f, 11f); lineTo(12f, 3.5f); lineTo(21f, 11f) }, p)
+                c.drawPath(Path().apply { moveTo(5.5f, 9.5f); lineTo(5.5f, 20f); lineTo(10f, 20f); lineTo(10f, 14f); lineTo(14f, 14f); lineTo(14f, 20f); lineTo(18.5f, 20f); lineTo(18.5f, 9.5f) }, p)
+            }
+            "Store" -> {
+                c.drawRoundRect(RectF(4.5f, 8f, 19.5f, 21f), 3f, 3f, p)
+                c.drawArc(RectF(8.5f, 3f, 15.5f, 12f), 180f, 180f, false, p)
+                c.drawLine(12f, 12.5f, 12f, 16.5f, p); c.drawLine(10f, 14.5f, 14f, 14.5f, p)
+            }
+            "Search" -> { c.drawCircle(10.5f, 10.5f, 6.5f, p); c.drawLine(15.5f, 15.5f, 20.5f, 20.5f, p) }
+            else -> {
+                c.drawLine(3f, 7f, 21f, 7f, p); c.drawLine(3f, 17f, 21f, 17f, p)
+                val f = Paint(p).apply { style = Paint.Style.FILL; color = 0x00000000 }
+                c.drawCircle(9f, 7f, 2.6f, f.apply { xfermode = null; color = Color.TRANSPARENT }); c.drawCircle(9f, 7f, 2.6f, p)
+                c.drawCircle(15f, 17f, 2.6f, p)
+            }
+        }
+        c.restore()
+    }
+    override fun setAlpha(a: Int) { p.alpha = a }
+    override fun setColorFilter(f: ColorFilter?) { p.colorFilter = f }
+    @Suppress("DEPRECATION") override fun getOpacity() = PixelFormat.TRANSLUCENT
+}

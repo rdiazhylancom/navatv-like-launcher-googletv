@@ -132,14 +132,14 @@ class HomeView(
         buildTopBar()
         buildHero()
 
-        page.addView(sectionLabel(appsLabel, appsMeta, "Apps"), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(4) })
-        appsRow.setPadding(dp(4), dp(12), dp(4), dp(12))
-        appsRow.adapter = appsAdapter
-        page.addView(appsRow, LinearLayout.LayoutParams(MATCH, WRAP))
-
         page.addView(spacer, LinearLayout.LayoutParams(MATCH, 0))
+        page.addView(sectionLabel(appsLabel, appsMeta, "Apps"), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(4) })
+        appsRow.setPadding(0, dp(12), dp(4), dp(12))
+        appsRow.adapter = appsAdapter
+        page.addView(appsRow, LinearLayout.LayoutParams(MATCH, WRAP).apply { marginStart = -dp(5) })
+
         page.addView(sectionLabel(liveLabel, liveMeta, "Live TV"), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(4) })
-        liveRow.setPadding(dp(4), dp(12), dp(4), dp(12))
+        liveRow.setPadding(0, dp(12), dp(4), dp(12))
         liveRow.adapter = liveAdapter
         page.addView(liveRow, LinearLayout.LayoutParams(MATCH, WRAP))
 
@@ -309,12 +309,12 @@ class HomeView(
         hero.addView(buttons, LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.START))
 
         heroIcon.scaleType = ImageView.ScaleType.CENTER_CROP
-        heroIcon.outlineProvider = roundOutline(dp(36).toFloat())
+        heroIcon.outlineProvider = roundOutline(dp(56).toFloat())
         heroIcon.clipToOutline = true
         heroIcon.forceHasOverlappingRendering(false)
-        hero.addView(heroIcon, LayoutParams(dp(112), dp(112), Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = dp(36) })
+        hero.addView(heroIcon, LayoutParams(dp(112), dp(112), Gravity.END or Gravity.CENTER_VERTICAL))
         buildWeather()
-        hero.addView(weatherBox, LayoutParams(WRAP, WRAP, Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = dp(8) })
+        hero.addView(weatherBox, LayoutParams(WRAP, WRAP, Gravity.END or Gravity.CENTER_VERTICAL))
 
         page.addView(hero, LinearLayout.LayoutParams(MATCH, dp(144)).apply { topMargin = dp(8) })
     }
@@ -379,7 +379,7 @@ class HomeView(
         val left = wxOn
         val ip = heroIcon.layoutParams as FrameLayout.LayoutParams
         ip.gravity = (if (left) Gravity.START else Gravity.END) or Gravity.CENTER_VERTICAL
-        ip.marginStart = if (left) dp(4) else 0; ip.marginEnd = if (left) 0 else dp(36)
+        ip.marginStart = 0; ip.marginEnd = 0
         heroIcon.layoutParams = ip
         val off = if (left) dp(112 + 22) else 0
         (heroCol.layoutParams as FrameLayout.LayoutParams).marginStart = off
@@ -589,6 +589,7 @@ class HomeView(
         val t = TextView(context)
         t.text = text
         t.tag = selected
+        if (compact) { t.setCompoundDrawablesRelative(NavIcon(text).apply { setBounds(0, 0, dp(15), dp(15)) }, null, null, null); t.compoundDrawablePadding = dp(6) }
         stylePill(t, false, compact = compact)
         makeFocusable(t, 1.06f) { focused -> stylePill(t, focused, compact = compact) }
         t.setOnClickListener { onClick() }
@@ -607,6 +608,7 @@ class HomeView(
         val border = if (!primary && !compact && !focused) c.glassBorder.toArgb() else 0
         t.background = round(bg, dp(50).toFloat(), border)
         t.setTextColor(when { focused -> 0xFFFFFFFF.toInt(); primary -> c.primaryBtnText.toArgb(); else -> c.text.toArgb() })
+        (t.compoundDrawablesRelative[0] as? NavIcon)?.let { it.color = t.currentTextColor; it.invalidateSelf() }
         t.textSize = if (compact) 11f else 12f
         t.typeface = MEDIUM
         if (compact) t.setPadding(dp(12), dp(6), dp(12), dp(6)) else t.setPadding(dp(16), dp(9), dp(16), dp(9))
