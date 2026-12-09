@@ -445,7 +445,7 @@ class HomeView(
                 root.tag = app
             } else {
                 icon.setImageDrawable(null)
-                icon.background = round(c.glass.toArgb(), dp(17).toFloat(), c.glassBorder.toArgb())
+                icon.background = round(c.glass.toArgb(), dp(35).toFloat(), c.glassBorder.toArgb())
                 label.text = "Add apps"
                 root.setOnClickListener { callbacks.openEditHome() }
                 root.setOnLongClickListener(null)
@@ -466,10 +466,10 @@ class HomeView(
             isClickable = true
             layoutParams = RecyclerView.LayoutParams(WRAP, WRAP).apply { marginEnd = dp(12) }
         }
-        val frame = FrameLayout(context).apply { setPadding(dp(5), dp(5), dp(5), dp(5)); outlineProvider = roundOutline(dp(21).toFloat()) }
+        val frame = FrameLayout(context).apply { setPadding(dp(5), dp(5), dp(5), dp(5)); outlineProvider = roundOutline(dp(40).toFloat()) }
         val icon = ImageView(context).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            outlineProvider = roundOutline(dp(17).toFloat())
+            outlineProvider = roundOutline(dp(35).toFloat())
             clipToOutline = true
         }
         frame.addView(icon, LayoutParams(dp(70), dp(70)))
@@ -481,7 +481,7 @@ class HomeView(
             text = "★"; textSize = 11f; gravity = Gravity.CENTER; tag = "star"; visibility = GONE
             setTextColor(0xFFFFFFFF.toInt()); background = round(0xFFFFB020.toInt(), dp(10).toFloat())
         }
-        frame.addView(star, LayoutParams(dp(20), dp(20), Gravity.TOP or Gravity.END))
+        frame.addView(star, LayoutParams(dp(20), dp(20), Gravity.TOP or Gravity.END).apply { topMargin = dp(3); marginEnd = dp(3) })
         root.addView(frame, LinearLayout.LayoutParams(dp(80), dp(80)))
         val label = TextView(context).apply {
             textSize = 11f; typeface = MEDIUM; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; gravity = Gravity.CENTER
@@ -496,7 +496,7 @@ class HomeView(
 
     private fun setTileFocused(root: LinearLayout, focused: Boolean, animate: Boolean) {
         val frame = root.getChildAt(0) as FrameLayout
-        frame.foreground = if (focused && moving != null && root.tag == moving) moveRing(dp(21).toFloat()) else if (focused) ring(dp(21).toFloat()) else null
+        frame.foreground = if (focused && moving != null && root.tag == moving) moveRing(dp(40).toFloat()) else if (focused) ring(dp(40).toFloat()) else null
         val s = if (focused) 1.12f else 1f
         if (animate) frame.animate().scaleX(s).scaleY(s).setDuration(260).setInterpolator(ease).start()
         else { frame.scaleX = s; frame.scaleY = s }
@@ -516,8 +516,8 @@ class HomeView(
             val (a, b) = ChannelGradients[position % ChannelGradients.size]
             if (ch != null) {
                 val hasLogo = ch.logo.isNotBlank()
-                card.background = if (hasLogo) round(if (c.dark) 0xFFE4E4E8.toInt() else 0xFFFFFFFF.toInt(), dp(12).toFloat(), c.glassBorder.toArgb())
-                    else GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(a.toArgb(), b.toArgb())).apply { cornerRadius = dp(12).toFloat() }
+                card.background = if (hasLogo) round(if (c.dark) 0xFFE4E4E8.toInt() else 0xFFFFFFFF.toInt(), dp(22).toFloat(), c.glassBorder.toArgb())
+                    else GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(a.toArgb(), b.toArgb())).apply { cornerRadius = dp(22).toFloat() }
                 LogoLoader.load(context, if (ch.logo.isBlank()) "initial:" + initials(ch.name) else ch.logo, logo, dp(110))
                 num.text = "${ch.number}"
                 num.setTextColor(if (hasLogo) 0xFF8C8EA0.toInt() else 0xFFFFFFFF.toInt())
@@ -530,16 +530,16 @@ class HomeView(
                 if (removeArmed == ch.url) { name.text = "OK: remove · Back: keep"; name.setTextColor(0xFFE5484D.toInt()) }
             } else {
                 LogoLoader.load(context, "", logo, 0)
-                card.background = round(c.glassStrong.toArgb(), dp(12).toFloat(), c.glassBorder.toArgb())
+                card.background = round(c.glassStrong.toArgb(), dp(22).toFloat(), c.glassBorder.toArgb())
                 num.text = ""
                 name.text = "+  Add channels"; name.setTextColor(c.text.toArgb())
                 card.setOnClickListener { callbacks.addPlaylist() }
                 card.setOnLongClickListener { callbacks.restoreChannels(); true }
             }
             card.foreground = when {
-                ch != null && removeArmed == ch.url -> moveRing(dp(12).toFloat(), 0xFFE5484D.toInt())
-                ch != null && movingCh?.url == ch.url -> moveRing(dp(12).toFloat())
-                card.isFocused -> ring(dp(12).toFloat())
+                ch != null && removeArmed == ch.url -> moveRing(dp(22).toFloat(), 0xFFE5484D.toInt())
+                ch != null && movingCh?.url == ch.url -> moveRing(dp(22).toFloat())
+                card.isFocused -> ring(dp(22).toFloat())
                 else -> null
             }
         }
@@ -550,7 +550,7 @@ class HomeView(
     private fun cardView(): View {
         val card = FrameLayout(context).apply {
             isFocusable = true; isClickable = true
-            setPadding(dp(10), dp(6), dp(10), dp(6))
+            setPadding(dp(14), dp(8), dp(14), dp(8))
             layoutParams = RecyclerView.LayoutParams(dp(150), dp(84)).apply { marginEnd = dp(14) }
         }
         val logo = ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER; adjustViewBounds = false }
@@ -561,7 +561,7 @@ class HomeView(
         card.addView(name, LayoutParams(MATCH, WRAP, Gravity.BOTTOM or Gravity.START))
         card.setOnFocusChangeListener { v, has ->
             if (!has && removeArmed != null) { removeArmed = null; liveAdapter.notifyItemChanged(liveRow.getChildAdapterPosition(v)) }
-            (v as FrameLayout).foreground = if (has && movingCh != null) moveRing(dp(12).toFloat()) else if (has) ring(dp(12).toFloat()) else null
+            (v as FrameLayout).foreground = if (has && movingCh != null) moveRing(dp(22).toFloat()) else if (has) ring(dp(22).toFloat()) else null
             val s = if (has) 1.08f else 1f
             v.animate().scaleX(s).scaleY(s).setDuration(240).setInterpolator(ease).start()
         }

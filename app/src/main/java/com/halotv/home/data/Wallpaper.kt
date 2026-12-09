@@ -38,7 +38,7 @@ object Wallpaper {
 
     fun isPhoto(bg: String) = bg.startsWith("photo:") || bg.startsWith("custom:")
 
-    private fun dir(ctx: Context) = File(ctx.filesDir, "wallpapers").apply { mkdirs() }
+    private fun dir(ctx: Context) = File(ctx.filesDir, "wallpapers" + Profile.suffix(ctx)).apply { mkdirs() }
     fun photoFile(ctx: Context, id: String) = File(dir(ctx), "$id.jpg")
     fun isCached(ctx: Context, p: WallpaperPhoto) = photoFile(ctx, p.id).let { it.exists() && it.length() > 0 }
 

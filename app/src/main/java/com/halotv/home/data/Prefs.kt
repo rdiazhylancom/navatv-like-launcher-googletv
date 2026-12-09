@@ -7,8 +7,8 @@ import androidx.compose.runtime.setValue
 
 enum class ThemeMode(val label: String) { AUTO("Auto"), LIGHT("Light"), DARK("Dark") }
 
-class Prefs(context: Context) {
-    private val sp = context.getSharedPreferences("halo", Context.MODE_PRIVATE)
+class Prefs(private val context: Context) {
+    private var sp = context.getSharedPreferences(Profile.file(context), Context.MODE_PRIVATE)
 
     var homeApps by mutableStateOf(sp.getString("home", null)?.split(',')?.filter { it.isNotBlank() })
         private set
@@ -43,6 +43,27 @@ class Prefs(context: Context) {
     }
     var reduceMotion by mutableStateOf(sp.getBoolean("reduceMotion", false))
         private set
+
+    /** The active Google TV profile changed: load that profile's own settings. */
+    fun reload() {
+        sp = context.getSharedPreferences(Profile.file(context), Context.MODE_PRIVATE)
+        homeApps = sp.getString("home", null)?.split(',')?.filter { it.isNotBlank() }
+        favorites = sp.getStringSet("favs", emptySet())!!.toSet()
+        themeMode = ThemeMode.entries[sp.getInt("theme", 0).coerceIn(0, 2)]
+        region = sp.getString("region", "United States")!!
+        playlistUrl = sp.getString("playlist", "")!!
+        clock24 = sp.getBoolean("clock24", false)
+        hiddenChannels = sp.getStringSet("hiddenCh", emptySet())!!.toSet()
+        channelOrder = sp.getString("chOrder", null)?.split('\n')?.filter { it.isNotBlank() }
+        background = sp.getString("bg", "default")!!
+        myChannels = loadMy()
+        homeSetupSeen = sp.getBoolean("homeSetupSeen", false)
+        weatherOn = sp.getBoolean("weatherOn", true)
+        weatherName = sp.getString("weatherName", "")!!
+        weatherLat = sp.getFloat("weatherLat", 0f).toDouble()
+        weatherLon = sp.getFloat("weatherLon", 0f).toDouble()
+        reduceMotion = sp.getBoolean("reduceMotion", false)
+    }
 
     fun setHome(list: List<String>) { homeApps = list; sp.edit().putString("home", list.joinToString(",")).apply() }
     /** Favoriting pins the app to the front and remembers where it was; unfavoriting puts it back there. */

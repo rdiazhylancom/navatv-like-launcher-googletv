@@ -132,16 +132,12 @@ class MainActivity : ComponentActivity(), SystemActions {
         override fun openChannel(index: Int) { ui.liveStart = index; ui.screen = Screen.LIVE }
         override fun addPlaylist() { ui.screen = Screen.ADD_CHANNELS }
         override fun saveChannelOrder(urls: List<String>, quiet: Boolean) { prefs.saveChannelOrder(urls); if (!quiet) ui.showToast("Channel order saved") }
-        override fun profileName(): String = runCatching {
-            getSystemService(android.os.UserManager::class.java).userName.takeIf { it.isNotBlank() }
-        }.getOrNull() ?: runCatching {
-            // Google account name, when the account permission is granted
-            android.accounts.AccountManager.get(this@MainActivity).getAccountsByType("com.google").firstOrNull()?.name?.takeIf { it.isNotBlank() }
-        }.getOrNull() ?: "?"
+        override fun profileName(): String = com.halotv.home.data.Profile.activeName(this@MainActivity)
 
         override fun openProfiles() {
             // Google TV's own profile picker. Allow the stock launcher to show for a moment (the Home helper would otherwise bounce it).
             HomeKeyService.allowStockUntil = System.currentTimeMillis() + 4_000
+            HomeKeyService.instance?.watchStock()
             val chooser = "com.google.android.apps.tv.launcherx"
             val tries = listOf(
                 Intent().setClassName(chooser, "$chooser.profile.chooser.ProfileChooserActivity"),
@@ -164,6 +160,9 @@ class MainActivity : ComponentActivity(), SystemActions {
 
     /** Feeds the view-based home screen and hands focus between it and the Compose overlays. */
     private fun bindHome() {
+        com.halotv.home.data.Profile.onChanged = {
+            runOnUiThread { prefs.reload(); homeView.refreshTexts(); ui.showToast("Profile: " + com.halotv.home.data.Profile.activeName(this)) }
+        }
         lifecycleScope.launch { snapshotFlow { ui.homeApps }.collect { homeView.setApps(it) } }
         lifecycleScope.launch { snapshotFlow { ui.channels to ui.playlistIsDemo }.collect { (ch, demo) -> homeView.setChannels(ch, demo) } }
         lifecycleScope.launch { snapshotFlow { ui.dark to ui.background }.distinctUntilChanged().collect { (d, _) -> homeView.applyTheme(d) } }
