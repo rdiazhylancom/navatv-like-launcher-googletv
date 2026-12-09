@@ -45,6 +45,20 @@ class MainActivity : ComponentActivity(), SystemActions {
 
     override val version: String get() = BuildConfig.VERSION_NAME
 
+    private val pickImage = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            ui.showToast("Setting your background…")
+            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.halotv.home.data.Wallpaper.importCustom(applicationContext, uri) }
+            if (ok) prefs.saveBackground("custom:" + System.currentTimeMillis()) else ui.showToast("Couldn't use that picture")
+        }
+    }
+
+    override fun pickBackground() {
+        try { pickImage.launch(arrayOf("image/*")) }
+        catch (e: Exception) { ui.showToast("No file browser on this TV — install “Files by Google” from Google Play to pick a picture") }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         repo = AppRepository(applicationContext)
@@ -116,7 +130,7 @@ class MainActivity : ComponentActivity(), SystemActions {
     private fun bindHome() {
         lifecycleScope.launch { snapshotFlow { ui.homeApps }.collect { homeView.setApps(it) } }
         lifecycleScope.launch { snapshotFlow { ui.channels to ui.playlistIsDemo }.collect { (ch, demo) -> homeView.setChannels(ch, demo) } }
-        lifecycleScope.launch { snapshotFlow { ui.dark }.distinctUntilChanged().collect { homeView.applyTheme(it) } }
+        lifecycleScope.launch { snapshotFlow { ui.dark to ui.background }.distinctUntilChanged().collect { (d, _) -> homeView.applyTheme(d) } }
         lifecycleScope.launch { snapshotFlow { prefs.region to prefs.clock24 }.collect { homeView.refreshTexts() } }
         // Keep the Compose layer out of measure/draw while nothing is on it (after exit animations finish).
         lifecycleScope.launch {

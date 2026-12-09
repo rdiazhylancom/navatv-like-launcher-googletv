@@ -147,7 +147,7 @@ class HomeView(
 
     fun applyTheme(dark: Boolean) {
         c = if (dark) DarkHalo else LightHalo
-        wallpaper.setImageDrawable(BitmapDrawable(resources, renderWallpaper(dark, 960, 540)).apply { isFilterBitmap = true })
+        wallpaper.setImageDrawable(BitmapDrawable(resources, com.halotv.home.data.Wallpaper.bitmap(context, ui.background, dark)).apply { isFilterBitmap = true })
         logo.setTextColor(c.text.toArgb()); logoTv.setTextColor(c.accent.toArgb())
         navPills.background = round(c.glass.toArgb(), dp(50).toFloat(), c.glassBorder.toArgb())
         pills.forEach { stylePill(it, it.isFocused, compact = true) }

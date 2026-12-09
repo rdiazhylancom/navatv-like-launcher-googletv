@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material.icons.outlined.Speaker
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
@@ -90,6 +91,7 @@ fun QuickSettingsPanel(
     onPlaylist: () -> Unit,
     onSound: () -> Unit,
     onAbout: () -> Unit,
+    onBackground: () -> Unit,
     onPower: () -> Unit,
     onMoreSettings: () -> Unit,
     onClock: () -> Unit,
@@ -113,6 +115,7 @@ fun QuickSettingsPanel(
         QsTile("About", "Halo TV $version", Icons.Outlined.Info, onClick = onAbout),
         QsTile("Power", "Turn off", Icons.Outlined.PowerSettingsNew, onClick = onPower),
         QsTile("Clock", if (clock24) "24-hour (military)" else "12-hour (AM/PM)", Icons.Outlined.Schedule, onClick = onClock),
+        QsTile("Background", "Wallpaper", Icons.Outlined.Wallpaper, onClick = onBackground),
     )
 
     Column(

@@ -25,6 +25,7 @@ class HaloUi {
     var channels by mutableStateOf(Playlist.demo)
     var playlistIsDemo by mutableStateOf(true)
     var dark by mutableStateOf(false)
+    var background by mutableStateOf("default")
 
     val overlayActive: Boolean
         get() = screen != Screen.HOME || searchOpen || settingsOpen || playlistEntry || launching != null

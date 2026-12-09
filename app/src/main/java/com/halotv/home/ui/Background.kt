@@ -26,8 +26,9 @@ import kotlin.math.sin
  * so the GPU only blits one texture per frame instead of re-filling full-screen gradients.
  */
 @Composable
-fun HaloBackground(dark: Boolean, modifier: Modifier = Modifier) {
-    val bmp = remember(dark) { renderWallpaper(dark, 960, 540).asImageBitmap() }
+fun HaloBackground(dark: Boolean, bg: String = "default", modifier: Modifier = Modifier) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val bmp = remember(dark, bg) { com.halotv.home.data.Wallpaper.bitmap(ctx, bg, dark).asImageBitmap() }
     Image(
         bmp, null,
         contentScale = ContentScale.FillBounds,

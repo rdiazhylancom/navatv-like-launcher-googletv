@@ -57,9 +57,11 @@ import com.halotv.home.data.Prefs
 import com.halotv.home.data.ThemeMode
 import com.halotv.home.data.TvApp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Calendar
 
-enum class Screen { HOME, STORE, LIVE }
+enum class Screen { HOME, STORE, LIVE, BACKGROUND }
 
 interface SystemActions {
     fun launch(app: TvApp)
@@ -73,6 +75,7 @@ interface SystemActions {
     fun openAccessibilitySettings()
     fun languageName(): String
     fun openPlayStore()
+    fun pickBackground()
     val version: String
 }
 
@@ -89,6 +92,7 @@ fun HaloApp(
 ) {
     val apps by repo.apps.collectAsState()
     val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var screen by ui::screen
     var searchOpen by ui::searchOpen
     var settingsOpen by ui::settingsOpen
@@ -127,10 +131,10 @@ fun HaloApp(
     val hour by produceState(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
         while (true) { value = Calendar.getInstance().get(Calendar.HOUR_OF_DAY); delay(60_000) }
     }
-    val dark = when (prefs.themeMode) { ThemeMode.AUTO -> hour !in 7..18; ThemeMode.LIGHT -> false; ThemeMode.DARK -> true }
+    val dark = when (prefs.themeMode) { ThemeMode.AUTO -> hour !in 7..18; ThemeMode.LIGHT -> false; ThemeMode.DARK -> true } || com.halotv.home.data.Wallpaper.isPhoto(prefs.background)
     val colors = animateHalo(if (dark) DarkHalo else LightHalo)
     androidx.compose.runtime.SideEffect {
-        ui.homeApps = homeApps; ui.channels = channels; ui.playlistIsDemo = prefs.playlistUrl.isBlank(); ui.dark = dark
+        ui.homeApps = homeApps; ui.channels = channels; ui.playlistIsDemo = prefs.playlistUrl.isBlank(); ui.dark = dark; ui.background = prefs.background
     }
     LaunchedEffect(settingsOpen) { if (settingsOpen) volume = sys.volume() }
 
@@ -179,7 +183,7 @@ fun HaloApp(
             },
         ) {
             Box(Modifier.fillMaxSize()) {
-                if (screen != Screen.HOME) HaloBackground(dark = colors.dark)
+                if (screen != Screen.HOME) HaloBackground(dark = colors.dark, bg = prefs.background)
                 Crossfade(screen, animationSpec = tween(220), label = "screen") { s ->
                     when (s) {
                         Screen.HOME -> if (false) HomeScreen(
@@ -205,6 +209,20 @@ fun HaloApp(
                             },
                             onFocusApp = { },
                             onGetMore = { sys.openPlayStore() },
+                        )
+                        Screen.BACKGROUND -> BackgroundScreen(
+                            current = prefs.background,
+                            onChoose = { key ->
+                                val p = com.halotv.home.data.Wallpaper.photos.firstOrNull { "photo:${it.id}" == key }
+                                if (p == null || com.halotv.home.data.Wallpaper.isCached(ctx, p)) prefs.saveBackground(key)
+                                else scope.launch {
+                                    showToast("Downloading “${p.title}”…")
+                                    val ok = withContext(kotlinx.coroutines.Dispatchers.IO) { com.halotv.home.data.Wallpaper.download(ctx, p) }
+                                    if (ok) prefs.saveBackground(key) else showToast("Couldn't download — check the internet connection")
+                                }
+                            },
+                            onDownload = { true },
+                            onPickDevice = { sys.pickBackground() },
                         )
                         Screen.LIVE -> LiveTvScreen(channels, liveStart, onExit = { screen = Screen.HOME })
                     }
@@ -237,6 +255,7 @@ fun HaloApp(
                     onAbout = { showToast("Halo TV ${sys.version} · ${apps.size} apps") },
                     onPower = { sys.power() },
                     onClock = { prefs.toggleClock(); showToast(if (prefs.clock24) "Clock: 24-hour" else "Clock: 12-hour (AM/PM)") },
+                    onBackground = { settingsOpen = false; screen = Screen.BACKGROUND },
                     onMoreSettings = { settingsOpen = false; sys.openSettings(android.provider.Settings.ACTION_SETTINGS) },
                     onVolume = { sys.setVolume(it); volume = sys.volume() },
                 )

@@ -26,6 +26,8 @@ class Prefs(context: Context) {
         private set
     var channelOrder by mutableStateOf(sp.getString("chOrder", null)?.split('\n')?.filter { it.isNotBlank() })
         private set
+    var background by mutableStateOf(sp.getString("bg", "default")!!)
+        private set
     var reduceMotion by mutableStateOf(sp.getBoolean("reduceMotion", false))
         private set
 
@@ -43,6 +45,7 @@ class Prefs(context: Context) {
     fun hideChannel(url: String) { hiddenChannels = hiddenChannels + url; sp.edit().putStringSet("hiddenCh", hiddenChannels).apply() }
     fun restoreChannels() { hiddenChannels = emptySet(); sp.edit().remove("hiddenCh").apply() }
     fun saveChannelOrder(urls: List<String>) { channelOrder = urls; sp.edit().putString("chOrder", urls.joinToString("\n")).apply() }
+    fun saveBackground(v: String) { background = v; sp.edit().putString("bg", v).apply() }
     fun toggleClock() { clock24 = !clock24; sp.edit().putBoolean("clock24", clock24).apply() }
     fun toggleMotion() { reduceMotion = !reduceMotion; sp.edit().putBoolean("reduceMotion", reduceMotion).apply() }
 
