@@ -207,7 +207,7 @@ class MainActivity : ComponentActivity(), SystemActions {
     override fun power() {
         val svc = HomeKeyService.instance
         if (svc == null || !svc.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_POWER_DIALOG)) {
-            openSettings(Settings.ACTION_SETTINGS)
+            ui.showToast("Hold the remote's power button to turn off")
         }
     }
 
@@ -223,7 +223,11 @@ class MainActivity : ComponentActivity(), SystemActions {
         if (i == null || !safeStart(i, quiet = true)) safeStart(Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=apps&c=apps")))
     }
 
-    override fun openAccessibilitySettings() = openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+    override fun openAccessibilitySettings() {
+        // With WRITE_SECURE_SETTINGS we can switch the helper on ourselves; only fall back to the system page without it.
+        HomeKeyService.ensureEnabled(this)
+        if (homeButtonEnabled()) ui.showToast("Home button helper is on") else openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+    }
 
     override fun languageName(): String = Locale.getDefault().getDisplayLanguage(Locale.getDefault()).replaceFirstChar { it.uppercase() }
 

@@ -54,6 +54,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -162,14 +163,24 @@ private fun Tile(t: QsTile, modifier: Modifier) {
     val fg = if (t.active) Color.White else c.text
     val sub = if (t.active) Color.White.copy(alpha = 0.8f) else c.faintText
     val shape = RoundedCornerShape(12.dp)
+    // Only fire after a real OK/Enter press began on this tile (guards against stray key-ups / repeats while moving focus).
+    val armed = remember { booleanArrayOf(false) }
+    if (!focused) armed[0] = false
     Column(
         modifier
+            .onPreviewKeyEvent {
+                if (it.key == Key.DirectionCenter || it.key == Key.Enter || it.key == Key.NumPadEnter) {
+                    if (it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) armed[0] = true
+                    else if (it.type == KeyEventType.KeyUp && !armed[0]) return@onPreviewKeyEvent true
+                }
+                false
+            }
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .height(45.dp)
             .clip(shape)
             .background(bg, shape)
             .border(if (focused) 2.dp else 1.dp, if (focused) c.accent else c.glassBorder, shape)
-            .clickable(interactionSource = src, indication = null, onClick = t.onClick)
+            .clickable(interactionSource = src, indication = null, onClick = { if (armed[0]) { armed[0] = false; t.onClick() } })
             .padding(horizontal = 9.dp, vertical = 3.dp),
         verticalArrangement = Arrangement.Center,
     ) {
