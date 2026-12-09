@@ -30,6 +30,8 @@ class Prefs(context: Context) {
         private set
     var myChannels by mutableStateOf(loadMy())
         private set
+    var homeSetupSeen by mutableStateOf(sp.getBoolean("homeSetupSeen", false))
+    fun markHomeSetupSeen() { homeSetupSeen = true; sp.edit().putBoolean("homeSetupSeen", true).apply() }
     var reduceMotion by mutableStateOf(sp.getBoolean("reduceMotion", false))
         private set
 

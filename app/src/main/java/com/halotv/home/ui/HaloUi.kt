@@ -18,6 +18,7 @@ class HaloUi {
     var launching by mutableStateOf<Pair<TvApp, SearchAction?>?>(null)
     var toast by mutableStateOf<String?>(null)
     var toastId by mutableIntStateOf(0)
+    var homeSetup by mutableStateOf(false)
     var liveStart by mutableIntStateOf(0)
 
     // Published by the Compose side for the home screen to show.
@@ -28,7 +29,7 @@ class HaloUi {
     var background by mutableStateOf("default")
 
     val overlayActive: Boolean
-        get() = screen != Screen.HOME || searchOpen || settingsOpen || playlistEntry || launching != null
+        get() = screen != Screen.HOME || searchOpen || settingsOpen || playlistEntry || homeSetup || launching != null
 
     fun showToast(msg: String) { toast = msg; toastId++ }
     fun launch(app: TvApp) { launching = app to null }

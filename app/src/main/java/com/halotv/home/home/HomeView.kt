@@ -115,18 +115,18 @@ class HomeView(
     init {
         clipChildren = false
         addView(wallpaper, LayoutParams(MATCH, MATCH))
-        page.setPadding(dp(48), dp(22), dp(48), dp(24))
+        page.setPadding(dp(48), dp(14), dp(48), dp(16))
         addView(page, LayoutParams(MATCH, WRAP))
 
         buildTopBar()
         buildHero()
 
-        page.addView(sectionLabel(appsLabel, appsMeta, "Apps"), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(22) })
+        page.addView(sectionLabel(appsLabel, appsMeta, "Apps"), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(4) })
         appsRow.setPadding(dp(4), dp(12), dp(4), dp(12))
         appsRow.adapter = appsAdapter
         page.addView(appsRow, LinearLayout.LayoutParams(MATCH, WRAP))
 
-        page.addView(sectionLabel(liveLabel, liveMeta, "Live TV"), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(10) })
+        page.addView(sectionLabel(liveLabel, liveMeta, "Live TV"), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(4) })
         liveRow.setPadding(dp(4), dp(12), dp(4), dp(12))
         liveRow.adapter = liveAdapter
         page.addView(liveRow, LinearLayout.LayoutParams(MATCH, WRAP))
@@ -256,7 +256,7 @@ class HomeView(
         val hero = FrameLayout(context).apply { clipChildren = false }
         val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         eyebrow.textSize = 10f; eyebrow.typeface = Typeface.DEFAULT_BOLD; eyebrow.letterSpacing = 0.14f; eyebrow.isAllCaps = true
-        title.textSize = 38f; title.typeface = Typeface.DEFAULT_BOLD; title.maxLines = 1; title.ellipsize = TextUtils.TruncateAt.END; title.letterSpacing = -0.01f
+        title.textSize = 32f; title.typeface = Typeface.DEFAULT_BOLD; title.maxLines = 1; title.ellipsize = TextUtils.TruncateAt.END; title.letterSpacing = -0.01f
         meta.textSize = 11f
         desc.textSize = 12f; desc.maxLines = 2; desc.ellipsize = TextUtils.TruncateAt.END
         col.addView(eyebrow)
@@ -282,9 +282,9 @@ class HomeView(
         heroIcon.outlineProvider = roundOutline(dp(36).toFloat())
         heroIcon.clipToOutline = true
         heroIcon.forceHasOverlappingRendering(false)
-        hero.addView(heroIcon, LayoutParams(dp(150), dp(150), Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = dp(36) })
+        hero.addView(heroIcon, LayoutParams(dp(112), dp(112), Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = dp(36) })
 
-        page.addView(hero, LinearLayout.LayoutParams(MATCH, dp(188)).apply { topMargin = dp(30) })
+        page.addView(hero, LinearLayout.LayoutParams(MATCH, dp(144)).apply { topMargin = dp(8) })
     }
 
     private fun sectionLabel(t: TextView, m: TextView, text: String): View {

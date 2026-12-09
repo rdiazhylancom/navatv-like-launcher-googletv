@@ -150,7 +150,7 @@ fun HaloApp(
     }
     LaunchedEffect(resumeSignal) {
         launching = null; volume = sys.volume()
-        if (!sys.homeButtonEnabled()) { delay(1500); showToast("Home button helper is off · Settings → Home button to turn it on") }
+        if (!sys.homeButtonEnabled() && !prefs.homeSetupSeen && !ui.homeSetup) { delay(1200); if (!sys.homeButtonEnabled()) ui.homeSetup = true }
     }
     LaunchedEffect(launching) {
         val l = launching ?: return@LaunchedEffect
@@ -162,6 +162,7 @@ fun HaloApp(
 
     BackHandler {
         when {
+            ui.homeSetup -> { ui.homeSetup = false; prefs.markHomeSetupSeen() }
             addEntry != null -> addEntry = null
             launching != null -> launching = null
             playlistEntry -> playlistEntry = false
@@ -340,6 +341,11 @@ fun HaloApp(
                     onCancel = { playlistEntry = false },
                 )
             }
+
+            if (ui.homeSetup) HomeSetup(
+                onSetUp = { ui.homeSetup = false; prefs.markHomeSetupSeen(); sys.openAccessibilitySettings() },
+                onLater = { ui.homeSetup = false; prefs.markHomeSetupSeen() },
+            )
 
             AnimatedVisibility(
                 toast != null,

@@ -41,3 +41,7 @@ Set a playlist from Quick Settings → Playlist, or over adb:
 ## Signing
 `signing/halo-sideload.jks` is a throwaway key used only so updates install over each other.
 Don't use it for anything published.
+
+## Home button on every profile
+
+Each Android profile runs its own copy of Halo. On first launch Halo shows a short card that opens Accessibility settings so you can turn on **Halo TV Home button** (once per profile). Optional shortcut for power users: `adb shell pm grant --user <id> com.halotv.home android.permission.WRITE_SECURE_SETTINGS` lets Halo switch the helper on itself.
