@@ -1,11 +1,20 @@
 # Halo TV — a calm home screen for Google TV Devices (not tested or setup for TVs...yet but give it a try if you are brave.  Use at your own risk). 
 
 A custom Android TV launcher inspired by the layout and motion of the "Nava TV" launch video:
-one row of apps, a featured hero that follows your focus, a tinted aurora background that
-shifts with each app's colour, a Store to choose what's on Home, remote-friendly search with an
-on-screen keyboard, a Quick Settings panel with Day/Night appearance, and Live TV from your own
-M3U playlist. All branding, artwork and text are original; app icons come from the apps installed
-on your TV.
+one row of round app icons, a featured hero that follows your focus, a calm background, a glass
+weather widget, remote-friendly search with an on-screen keyboard, a Quick Settings panel with
+Day/Night appearance and background picker, and Live TV from your own M3U playlist. All branding,
+artwork and text are original; app icons come from the apps installed on your TV.
+
+## Screenshots
+
+| Day | Night |
+| --- | --- |
+| ![Halo TV home in Day mode](docs/screenshots/home-day.jpg) | ![Halo TV home in Night mode](docs/screenshots/home-night.jpg) |
+| **Quick Settings** | **Search** |
+| ![Quick Settings panel](docs/screenshots/quick-settings.jpg) | ![Search with on-screen keyboard](docs/screenshots/search-keyboard.jpg) |
+| **Live TV** | **Backgrounds** |
+| ![Live TV row](docs/screenshots/live-tv.jpg) | ![Background picker](docs/screenshots/background-picker.jpg) |
 
 ## Get the APK
 Every push to `main` builds the APK and publishes it as a release named **Halo TV vX.Y.Z** (file `HaloTV-vX.Y.Z.apk`), marked Latest
@@ -46,7 +55,10 @@ Don't use it for anything published.
 
 ## Home button on every profile
 
-Each Android profile runs its own copy of Halo. On first launch Halo shows a short card that opens Accessibility settings so you can turn on **Halo TV Home button** (once per profile). Optional shortcut for power users: `adb shell pm grant --user <id> com.halotv.home android.permission.WRITE_SECURE_SETTINGS` lets Halo switch the helper on itself.
+Google TV profiles share one copy of Halo, and Halo keeps its settings separately for each profile.
+The first time a profile opens Halo, a short card opens Accessibility settings so you can turn on
+**Halo TV Home button**; that lets the remote's Home button open Halo. Optional shortcut for power users:
+`adb shell pm grant com.halotv.home android.permission.WRITE_SECURE_SETTINGS` lets Halo switch the helper on itself.
 
 ## Building and signing
 
