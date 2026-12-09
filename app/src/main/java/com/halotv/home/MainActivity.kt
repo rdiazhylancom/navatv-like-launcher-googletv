@@ -127,6 +127,7 @@ class MainActivity : ComponentActivity(), SystemActions {
             prefs.toggleFavorite(app.pkg)
             ui.showToast(if (app.pkg in prefs.favorites) "“${app.label}” added to favorites" else "“${app.label}” removed from favorites")
         }
+        override fun openWeather() { ui.cityEntry = true }
         override fun isFavorite(app: TvApp) = app.pkg in prefs.favorites
         override fun openChannel(index: Int) { ui.liveStart = index; ui.screen = Screen.LIVE }
         override fun addPlaylist() { ui.screen = Screen.ADD_CHANNELS }
@@ -167,6 +168,7 @@ class MainActivity : ComponentActivity(), SystemActions {
         lifecycleScope.launch { snapshotFlow { ui.channels to ui.playlistIsDemo }.collect { (ch, demo) -> homeView.setChannels(ch, demo) } }
         lifecycleScope.launch { snapshotFlow { ui.dark to ui.background }.distinctUntilChanged().collect { (d, _) -> homeView.applyTheme(d) } }
         lifecycleScope.launch { snapshotFlow { prefs.region to prefs.clock24 }.collect { homeView.refreshTexts() } }
+        lifecycleScope.launch { snapshotFlow { Triple(prefs.weatherOn, prefs.weatherName, ui.weather) }.collect { (on, n, w) -> homeView.setWeather(on, n, w) } }
         // Keep the Compose layer out of measure/draw while nothing is on it (after exit animations finish).
         lifecycleScope.launch {
             snapshotFlow { ui.overlayActive || ui.toast != null }.distinctUntilChanged().collectLatest { busy ->

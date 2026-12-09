@@ -141,6 +141,13 @@ fun HaloApp(
     androidx.compose.runtime.SideEffect {
         ui.homeApps = homeApps; ui.channels = channels; ui.playlistIsDemo = prefs.playlistUrl.isBlank(); ui.dark = dark; ui.background = prefs.background
     }
+    LaunchedEffect(prefs.weatherOn, prefs.weatherLat, prefs.weatherLon) {
+        if (!prefs.weatherOn || prefs.weatherName.isBlank()) { ui.weather = null; return@LaunchedEffect }
+        while (true) {
+            com.halotv.home.data.Weather.current(prefs.weatherLat, prefs.weatherLon)?.let { ui.weather = it }
+            delay(30 * 60_000L)
+        }
+    }
     LaunchedEffect(settingsOpen) { if (settingsOpen) volume = sys.volume() }
 
     // Home key: close everything and return focus to the first app.
@@ -162,6 +169,7 @@ fun HaloApp(
 
     BackHandler {
         when {
+            ui.cityEntry -> ui.cityEntry = false
             ui.homeSetup -> { ui.homeSetup = false; prefs.markHomeSetupSeen() }
             addEntry != null -> addEntry = null
             launching != null -> launching = null
@@ -280,6 +288,9 @@ fun HaloApp(
                     onSound = { sys.openSettings(android.provider.Settings.ACTION_SOUND_SETTINGS) },
                     onAbout = { showToast("Halo TV ${sys.version} · ${apps.size} apps") },
                     onPower = { sys.power() },
+                    weatherLabel = if (prefs.weatherOn) "On · " + prefs.weatherName.substringBefore(',').ifBlank { "no city" } else "Off",
+                    onWeather = { prefs.toggleWeather(); showToast(if (prefs.weatherOn) "Weather widget on" else "Weather widget off") },
+                    onWeatherCity = { settingsOpen = false; ui.cityEntry = true },
                     onClock = { prefs.toggleClock(); showToast(if (prefs.clock24) "Clock: 24-hour" else "Clock: 12-hour (AM/PM)") },
                     onBackground = { settingsOpen = false; screen = Screen.BACKGROUND },
                     onMoreSettings = { settingsOpen = false; sys.openSettings(android.provider.Settings.ACTION_SETTINGS) },
@@ -341,6 +352,17 @@ fun HaloApp(
                     onCancel = { playlistEntry = false },
                 )
             }
+
+            if (ui.cityEntry) TextEntry("Weather city", "type any city, e.g. Santo Domingo", "",
+                onDone = { q ->
+                    ui.cityEntry = false
+                    if (q.isNotBlank()) scope.launch {
+                        showToast("Searching “${q.trim()}”…")
+                        val r = com.halotv.home.data.Weather.search(q)
+                        if (r.isEmpty()) showToast("Couldn't find “${q.trim()}” — check the spelling and the internet connection")
+                        else { prefs.setWeatherPlace(r.first()); if (!prefs.weatherOn) prefs.toggleWeather(); showToast("Weather: ${r.first().label}") }
+                    }
+                }, onCancel = { ui.cityEntry = false })
 
             if (ui.homeSetup) HomeSetup(
                 onSetUp = { ui.homeSetup = false; prefs.markHomeSetupSeen(); sys.openAccessibilitySettings() },

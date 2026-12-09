@@ -12,8 +12,8 @@ android {
         applicationId = "com.halotv.home"
         minSdk = 26
         targetSdk = 34
-        versionCode = 33
-        versionName = "2.8.4"
+        versionCode = 34
+        versionName = "2.9.0"
     }
 
     signingConfigs {

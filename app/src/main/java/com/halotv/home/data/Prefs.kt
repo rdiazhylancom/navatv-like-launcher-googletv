@@ -32,6 +32,15 @@ class Prefs(context: Context) {
         private set
     var homeSetupSeen by mutableStateOf(sp.getBoolean("homeSetupSeen", false))
     fun markHomeSetupSeen() { homeSetupSeen = true; sp.edit().putBoolean("homeSetupSeen", true).apply() }
+    var weatherOn by mutableStateOf(sp.getBoolean("weatherOn", true))
+    var weatherName by mutableStateOf(sp.getString("weatherName", "")!!)
+    var weatherLat by mutableStateOf(sp.getFloat("weatherLat", 0f).toDouble())
+    var weatherLon by mutableStateOf(sp.getFloat("weatherLon", 0f).toDouble())
+    fun toggleWeather() { weatherOn = !weatherOn; sp.edit().putBoolean("weatherOn", weatherOn).apply() }
+    fun setWeatherPlace(pl: Place) {
+        weatherName = pl.label; weatherLat = pl.lat; weatherLon = pl.lon
+        sp.edit().putString("weatherName", weatherName).putFloat("weatherLat", pl.lat.toFloat()).putFloat("weatherLon", pl.lon.toFloat()).apply()
+    }
     var reduceMotion by mutableStateOf(sp.getBoolean("reduceMotion", false))
         private set
 

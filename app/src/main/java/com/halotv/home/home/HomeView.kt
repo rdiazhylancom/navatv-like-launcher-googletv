@@ -63,6 +63,7 @@ class HomeView(
         fun saveChannelOrder(urls: List<String>, quiet: Boolean)
         fun hideChannel(ch: Channel)
         fun restoreChannels()
+        fun openWeather()
     }
 
     private var c: HaloColors = LightHalo
@@ -93,6 +94,16 @@ class HomeView(
     private val openBtn = TextView(context)
     private val favBtn = TextView(context)
     private val heroIcon = ImageView(context)
+    private val heroCol = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    private val heroButtons = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false }
+    private val weatherBox = LinearLayout(context)
+    private val wxIcon = ImageView(context)
+    private val wxTemp = TextView(context)
+    private val wxCond = TextView(context)
+    private val wxCity = TextView(context)
+    private val wxHl = TextView(context)
+    private var wxOn = false
+    private val spacer = View(context)
     private var heroApp: TvApp? = null
 
     // Rows
@@ -126,6 +137,7 @@ class HomeView(
         appsRow.adapter = appsAdapter
         page.addView(appsRow, LinearLayout.LayoutParams(MATCH, WRAP))
 
+        page.addView(spacer, LinearLayout.LayoutParams(MATCH, 0))
         page.addView(sectionLabel(liveLabel, liveMeta, "Live TV"), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(4) })
         liveRow.setPadding(dp(4), dp(12), dp(4), dp(12))
         liveRow.adapter = liveAdapter
@@ -153,6 +165,7 @@ class HomeView(
         wallpaper.setImageDrawable(BitmapDrawable(resources, com.halotv.home.data.Wallpaper.bitmap(context, ui.background, dark)).apply { isFilterBitmap = true })
         logo.setTextColor(c.text.toArgb()); logoTv.setTextColor(c.accent.toArgb())
         navPills.background = round(c.glass.toArgb(), dp(50).toFloat(), c.glassBorder.toArgb())
+        styleWeather(weatherBox.isFocused)
         pills.forEach { stylePill(it, it.isFocused, compact = true) }
         dateText.setTextColor(c.subText.toArgb()); timeText.setTextColor(c.text.toArgb())
         eyebrow.setTextColor(c.accent.toArgb()); title.setTextColor(c.text.toArgb())
@@ -256,7 +269,7 @@ class HomeView(
 
     private fun buildHero() {
         val hero = FrameLayout(context).apply { clipChildren = false }
-        val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val col = heroCol
         eyebrow.textSize = 10f; eyebrow.typeface = Typeface.DEFAULT_BOLD; eyebrow.letterSpacing = 0.14f; eyebrow.isAllCaps = true
         title.textSize = 32f; title.typeface = Typeface.DEFAULT_BOLD; title.maxLines = 1; title.ellipsize = TextUtils.TruncateAt.END; title.letterSpacing = -0.01f
         meta.textSize = 11f
@@ -267,7 +280,7 @@ class HomeView(
         col.addView(desc, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(7) })
         hero.addView(col, LayoutParams((resources.displayMetrics.widthPixels * 0.52f).toInt(), WRAP, Gravity.TOP or Gravity.START))
 
-        val buttons = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false }
+        val buttons = heroButtons
         openBtn.text = "▶  Open"
         stylePill(openBtn, false, primary = true)
         makeFocusable(openBtn, 1.06f) { focused -> stylePill(openBtn, focused, primary = true) }
@@ -285,6 +298,8 @@ class HomeView(
         heroIcon.clipToOutline = true
         heroIcon.forceHasOverlappingRendering(false)
         hero.addView(heroIcon, LayoutParams(dp(112), dp(112), Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = dp(36) })
+        buildWeather()
+        hero.addView(weatherBox, LayoutParams(WRAP, WRAP, Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = dp(8) })
 
         page.addView(hero, LinearLayout.LayoutParams(MATCH, dp(144)).apply { topMargin = dp(8) })
     }
@@ -303,6 +318,68 @@ class HomeView(
         pendingHero = app
         main.removeCallbacks(heroUpdate)
         main.postDelayed(heroUpdate, 70)
+    }
+
+    private fun buildWeather() {
+        weatherBox.orientation = LinearLayout.HORIZONTAL; weatherBox.gravity = Gravity.CENTER_VERTICAL
+        weatherBox.setPadding(dp(18), dp(12), dp(22), dp(12)); weatherBox.visibility = GONE
+        val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        wxTemp.textSize = 30f; wxTemp.typeface = Typeface.DEFAULT_BOLD
+        wxCond.textSize = 12f; wxCity.textSize = 11f; wxHl.textSize = 11f
+        wxCity.maxLines = 1; wxCity.ellipsize = TextUtils.TruncateAt.END; wxCity.maxWidth = dp(150)
+        col.addView(wxTemp); col.addView(wxCond); col.addView(wxCity); col.addView(wxHl)
+        weatherBox.addView(wxIcon, LinearLayout.LayoutParams(dp(64), dp(64)).apply { marginEnd = dp(12) })
+        weatherBox.addView(col)
+        makeFocusable(weatherBox, 1.04f) { f -> styleWeather(f) }
+        weatherBox.setOnClickListener { callbacks.openWeather() }
+        styleWeather(false)
+    }
+
+    private fun styleWeather(focused: Boolean) {
+        weatherBox.background = round(c.glass.toArgb(), dp(26).toFloat(), if (focused) c.text.toArgb() else c.glassBorder.toArgb()).also { if (focused) (it as GradientDrawable).setStroke(dp(2), c.text.toArgb()) }
+        wxTemp.setTextColor(c.text.toArgb()); wxCond.setTextColor(c.text.toArgb()); wxCity.setTextColor(c.subText.toArgb()); wxHl.setTextColor(c.subText.toArgb())
+    }
+
+    fun setWeather(on: Boolean, city: String, w: com.halotv.home.data.WeatherNow?) {
+        weatherBox.visibility = if (on) VISIBLE else GONE
+        if (on != wxOn) { wxOn = on; layoutHero() }
+        if (!on) return
+        styleWeather(weatherBox.isFocused)
+        if (city.isBlank()) {
+            wxIcon.setImageDrawable(WeatherIcon(2, false)); wxTemp.text = "Weather"; wxTemp.textSize = 20f
+            wxCond.text = "Press OK to add your city"; wxCity.text = ""; wxHl.text = ""
+        } else if (w == null) {
+            wxIcon.setImageDrawable(WeatherIcon(3, false)); wxTemp.text = "—"; wxTemp.textSize = 30f
+            wxCond.text = "Loading…"; wxCity.text = city.substringBefore(','); wxHl.text = ""
+        } else {
+            wxIcon.setImageDrawable(WeatherIcon(w.code, w.night)); wxTemp.textSize = 30f
+            wxTemp.text = "${w.temp}°${if (w.fahrenheit) "F" else "C"}"
+            wxCond.text = com.halotv.home.data.Weather.describe(w.code); wxCity.text = city.substringBefore(',')
+            wxHl.text = "H ${w.high}°  L ${w.low}°"
+        }
+    }
+
+    /** Weather widget on: app icon moves to the left of the text. Off: icon sits at the right, under the date and time. */
+    private fun layoutHero() {
+        val left = wxOn
+        val ip = heroIcon.layoutParams as FrameLayout.LayoutParams
+        ip.gravity = (if (left) Gravity.START else Gravity.END) or Gravity.CENTER_VERTICAL
+        ip.marginStart = if (left) dp(4) else 0; ip.marginEnd = if (left) 0 else dp(36)
+        heroIcon.layoutParams = ip
+        val off = if (left) dp(112 + 22) else 0
+        (heroCol.layoutParams as FrameLayout.LayoutParams).marginStart = off
+        (heroButtons.layoutParams as FrameLayout.LayoutParams).marginStart = off
+        heroCol.requestLayout(); heroButtons.requestLayout()
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        if (height == 0 || page.height == 0) return
+        val lp = spacer.layoutParams
+        val content = page.height - lp.height
+        // Push the Live TV row down so it sits near the bottom edge with only a little dead space.
+        val want = (height - content + dp(8)).coerceIn(0, dp(150))
+        if (kotlin.math.abs(want - lp.height) > dp(2)) post { lp.height = want; spacer.layoutParams = lp }
     }
 
     private fun showHero(app: TvApp?) {

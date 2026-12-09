@@ -18,6 +18,8 @@ class HaloUi {
     var launching by mutableStateOf<Pair<TvApp, SearchAction?>?>(null)
     var toast by mutableStateOf<String?>(null)
     var toastId by mutableIntStateOf(0)
+    var weather by mutableStateOf<com.halotv.home.data.WeatherNow?>(null)
+    var cityEntry by mutableStateOf(false)
     var homeSetup by mutableStateOf(false)
     var liveStart by mutableIntStateOf(0)
 
@@ -29,7 +31,7 @@ class HaloUi {
     var background by mutableStateOf("default")
 
     val overlayActive: Boolean
-        get() = screen != Screen.HOME || searchOpen || settingsOpen || playlistEntry || homeSetup || launching != null
+        get() = screen != Screen.HOME || searchOpen || settingsOpen || playlistEntry || homeSetup || cityEntry || launching != null
 
     fun showToast(msg: String) { toast = msg; toastId++ }
     fun launch(app: TvApp) { launching = app to null }

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
@@ -95,6 +96,9 @@ fun QuickSettingsPanel(
     onPower: () -> Unit,
     onMoreSettings: () -> Unit,
     onClock: () -> Unit,
+    weatherLabel: String,
+    onWeather: () -> Unit,
+    onWeatherCity: () -> Unit,
     onVolume: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -115,6 +119,8 @@ fun QuickSettingsPanel(
         QsTile("About", "Halo TV $version", Icons.Outlined.Info, onClick = onAbout),
         QsTile("Power", "Turn off", Icons.Outlined.PowerSettingsNew, onClick = onPower),
         QsTile("Clock", if (clock24) "24-hour (military)" else "12-hour (AM/PM)", Icons.Outlined.Schedule, onClick = onClock),
+        QsTile("Weather", weatherLabel, Icons.Outlined.Cloud, onClick = onWeather),
+        QsTile("Weather city", "Search any city", Icons.Outlined.Place, onClick = onWeatherCity),
         QsTile("Background", "Wallpaper", Icons.Outlined.Wallpaper, onClick = onBackground),
     )
 
