@@ -24,6 +24,17 @@ class HomeKeyService : AccessibilityService() {
             if (event.action == KeyEvent.ACTION_UP) goHome()
             return true
         }
+        // OK on an avatar in Google TV's picker selects that profile: remember which one was focused.
+        if ((event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER || event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) &&
+            event.action == KeyEvent.ACTION_DOWN && System.currentTimeMillis() < chooserUntil) {
+            runCatching {
+                val d = describe(rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT))
+                if (d != null && d.contains("select to", true) && d.contains(',')) {
+                    lastClickAt = System.currentTimeMillis()
+                    Profile.setActive(applicationContext, d.substringBefore(','))
+                }
+            }
+        }
         return false
     }
 
