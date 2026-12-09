@@ -4,6 +4,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -118,9 +120,10 @@ fun QuickSettingsPanel(
             .fillMaxHeight()
             .background(if (c.dark) Color(0xFF161618) else Color(0xFFF6F5FB), RoundedCornerShape(22.dp))
             .border(1.dp, c.glassBorder, RoundedCornerShape(22.dp))
-            .padding(14.dp),
+            .padding(14.dp)
+            .verticalScroll(rememberScrollState()),
     ) {
-        Text(timeText(now, clock24), color = c.text, fontSize = 28.sp, fontWeight = FontWeight.Medium)
+        Text(timeText(now, clock24), color = c.text, fontSize = 24.sp, fontWeight = FontWeight.Medium)
         Text(longDate(now), color = c.subText, fontSize = 10.sp)
         Spacer(Modifier.height(10.dp))
         tiles.chunked(2).forEachIndexed { ri, pair ->
@@ -129,13 +132,13 @@ fun QuickSettingsPanel(
                     Tile(t, (if (pair.size == 1) Modifier.fillMaxWidth() else Modifier.weight(1f)).then(if (ri == 0 && ci == 0) Modifier.focusRequester(first) else Modifier))
                 }
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(5.dp))
         }
         Spacer(Modifier.height(2.dp))
         VolumeRow(volume, maxVolume, onVolume)
         Spacer(Modifier.height(7.dp))
         Tile(QsTile("More settings", "Google TV settings", Icons.Outlined.Settings, onClick = onMoreSettings), Modifier.fillMaxWidth())
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth()) {
             Text("halo tv · $version", color = c.faintText, fontSize = 9.sp)
             Spacer(Modifier.weight(1f))
@@ -162,12 +165,12 @@ private fun Tile(t: QsTile, modifier: Modifier) {
     Column(
         modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .height(50.dp)
+            .height(45.dp)
             .clip(shape)
             .background(bg, shape)
             .border(if (focused) 2.dp else 1.dp, if (focused) c.accent else c.glassBorder, shape)
             .clickable(interactionSource = src, indication = null, onClick = t.onClick)
-            .padding(horizontal = 9.dp, vertical = 4.dp),
+            .padding(horizontal = 9.dp, vertical = 3.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(t.icon, null, tint = fg, modifier = Modifier.size(11.dp))
