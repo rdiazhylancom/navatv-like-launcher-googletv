@@ -40,6 +40,18 @@ object ChannelDirectory {
         else runCatching { Playlist.parse(f.readText()).filter { !it.group.contains("XXX", true) && it.url.startsWith("http") } }.getOrDefault(emptyList())
     }
 
+    private fun norm(s: String) = s.lowercase().replace(Regex("[^a-z0-9]"), "")
+
+    /** Finds a logo for a channel name by matching it against the directory (blank if none). */
+    suspend fun findLogo(ctx: Context, name: String): String {
+        val n = norm(name)
+        if (n.length < 3) return ""
+        val all = load(ctx, sources.last())
+        val withLogo = all.asSequence().filter { it.logo.isNotBlank() }
+        return (withLogo.firstOrNull { norm(it.name) == n }
+            ?: withLogo.firstOrNull { val m = norm(it.name); m.length >= 4 && n.length >= 4 && (m.startsWith(n) || n.startsWith(m)) })?.logo ?: ""
+    }
+
     /** Quick check that a stream answers (HLS playlists must start with #EXTM3U). */
     suspend fun probe(ch: Channel): Boolean = withContext(Dispatchers.IO) {
         runCatching {

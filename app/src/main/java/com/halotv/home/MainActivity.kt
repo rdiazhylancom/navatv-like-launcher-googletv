@@ -132,6 +132,23 @@ class MainActivity : ComponentActivity(), SystemActions {
         override fun openChannel(index: Int) { ui.liveStart = index; ui.screen = Screen.LIVE }
         override fun addPlaylist() { ui.screen = Screen.ADD_CHANNELS }
         override fun saveChannelOrder(urls: List<String>, quiet: Boolean) { prefs.saveChannelOrder(urls); if (!quiet) ui.showToast("Channel order saved") }
+        override fun profileName(): String = runCatching {
+            getSystemService(android.os.UserManager::class.java).userName.takeIf { it.isNotBlank() }
+        }.getOrNull() ?: "Profile"
+
+        override fun openProfiles() {
+            // Google TV's own profile picker. Allow the stock launcher to show for a moment (the Home helper would otherwise bounce it).
+            HomeKeyService.allowStockUntil = System.currentTimeMillis() + 60_000
+            val chooser = "com.google.android.apps.tv.launcherx"
+            val tries = listOf(
+                Intent().setClassName(chooser, "$chooser.profile.chooser.ProfileChooserActivity"),
+                Intent("com.google.android.gms.account.ProfilePickerDelegation").setPackage(chooser),
+                Intent("com.google.android.gms.account.ProfilePickerDelegation"),
+                Intent(Settings.ACTION_SYNC_SETTINGS),
+            )
+            if (tries.none { safeStart(it, quiet = true) }) ui.showToast("Couldn't open the profile switcher")
+        }
+
         override fun saveOrder(pkgs: List<String>) { prefs.setHome(pkgs); ui.showToast("App order saved") }
         override fun hideChannel(ch: com.halotv.home.data.Channel) { prefs.hideChannel(ch.url); ui.showToast("Removed “${ch.name}” · hold OK on “Add channels” to bring them back") }
         override fun restoreChannels() {

@@ -72,6 +72,8 @@ class Prefs(context: Context) {
         saveMy()
     }
 
+    fun setLogo(url: String, logo: String) { myChannels = myChannels.map { if (it.url == url) it.copy(logo = logo) else it }; saveMy() }
+
     fun removeMyChannel(url: String) { myChannels = myChannels.filter { it.url != url }; saveMy() }
 
     fun toggleClock() { clock24 = !clock24; sp.edit().putBoolean("clock24", clock24).apply() }

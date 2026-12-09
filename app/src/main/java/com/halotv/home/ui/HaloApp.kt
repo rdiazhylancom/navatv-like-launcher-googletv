@@ -242,6 +242,7 @@ fun HaloApp(
                                     if (ch.url in added) { prefs.removeMyChannel(ch.url); showToast("“${ch.name}” removed") }
                                     else {
                                         prefs.addChannels(listOf(ch)); showToast("“${ch.name}” added to Live TV")
+                                        if (ch.logo.isBlank()) scope.launch { com.halotv.home.data.ChannelDirectory.findLogo(ctx, ch.name).takeIf { it.isNotBlank() }?.let { prefs.setLogo(ch.url, it) } }
                                         scope.launch { if (!com.halotv.home.data.ChannelDirectory.probe(ch)) showToast("“${ch.name}” didn't answer — it may be offline or region-locked") }
                                     }
                                 },
@@ -301,7 +302,7 @@ fun HaloApp(
 
             when (addEntry) {
                 "query" -> TextEntry("Search channels", "channel name or topic", addQuery, onDone = { addQuery = it; addEntry = null }, onCancel = { addEntry = null })
-                "own" -> TextEntry("Add my own link", "https://… (.m3u8 stream or .m3u playlist)", "https://",
+                "own" -> TextEntry("Add my own link (m3u8 links)", "https://… (.m3u8 stream or .m3u playlist)", "https://",
                     onDone = { url ->
                         addEntry = null
                         if (url.length > 8) scope.launch {
@@ -315,8 +316,10 @@ fun HaloApp(
                 "name" -> TextEntry("Name this channel", "My channel", "",
                     onDone = { n ->
                         val host = runCatching { java.net.URI(pendingUrl).host }.getOrNull() ?: "My channel"
-                        prefs.addChannels(listOf(Channel(0, n.ifBlank { host }, "My channels", pendingUrl)))
+                        val nm = n.ifBlank { host }
+                        prefs.addChannels(listOf(Channel(0, nm, "My channels", pendingUrl)))
                         showToast("Added to Live TV"); addEntry = null
+                        scope.launch { com.halotv.home.data.ChannelDirectory.findLogo(ctx, nm).takeIf { it.isNotBlank() }?.let { prefs.setLogo(pendingUrl, it) } }
                     }, onCancel = { addEntry = null })
                 "bgurl" -> TextEntry("Background picture link", "https://…/picture.jpg", "https://",
                     onDone = { url ->

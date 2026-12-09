@@ -58,6 +58,8 @@ class HomeView(
         fun region(): String
         fun clock24(): Boolean
         fun saveOrder(pkgs: List<String>)
+        fun openProfiles()
+        fun profileName(): String
         fun saveChannelOrder(urls: List<String>, quiet: Boolean)
         fun hideChannel(ch: Channel)
         fun restoreChannels()
@@ -79,6 +81,7 @@ class HomeView(
     private val logoTv = TextView(context)
     private val navPills = LinearLayout(context)
     private val pills = ArrayList<TextView>()
+    private var profilePill: TextView? = null
     private val dateText = TextView(context)
     private val timeText = TextView(context)
 
@@ -200,7 +203,7 @@ class HomeView(
         if (v != null && v.isAttachedToWindow && v.isShown) v.requestFocus() else focusFirst()
     }
 
-    fun refreshTexts() { appsMeta.text = callbacks.region(); updateFav(); tickClockOnce() }
+    fun refreshTexts() { profilePill?.text = callbacks.profileName(); appsMeta.text = callbacks.region(); updateFav(); tickClockOnce() }
 
     // ---------- building ----------
 
@@ -215,9 +218,10 @@ class HomeView(
         navPills.orientation = LinearLayout.HORIZONTAL
         navPills.setPadding(dp(4), dp(4), dp(4), dp(4))
         navPills.clipChildren = false
-        listOf("Home" to { focusFirst() }, "Store" to { callbacks.openPlayStore() },
+        listOf("Home" to { focusFirst() }, "Profile" to { callbacks.openProfiles() }, "Store" to { callbacks.openPlayStore() },
             "Search" to { callbacks.openSearch() }, "Settings" to { callbacks.openSettings() }).forEach { (label, action) ->
-            val p = pill(label, compact = true, selected = label == "Home") { action() }
+            val p = pill(if (label == "Profile") callbacks.profileName() else label, compact = true, selected = label == "Home") { action() }
+            if (label == "Profile") profilePill = p
             pills += p
             navPills.addView(p, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = dp(2); marginEnd = dp(2) })
         }

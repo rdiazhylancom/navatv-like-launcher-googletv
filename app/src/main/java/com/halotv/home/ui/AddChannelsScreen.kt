@@ -81,7 +81,7 @@ fun AddChannelsScreen(
             Spacer(Modifier.width(8.dp))
             Text("Add channels", color = c.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
-            PillButton("Add my own link", onOwnLink, icon = Icons.Outlined.Add, compact = true, selected = true)
+            PillButton("Add my own link (m3u8 links)", onOwnLink, icon = Icons.Outlined.Add, compact = true, selected = true)
         }
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {

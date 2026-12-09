@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -64,6 +65,7 @@ fun SearchScreen(
     val c = LocalHalo.current
     val firstKey = remember { FocusRequester() }
     val firstResult = remember { FocusRequester() }
+    val speak = rememberVoiceInput { onQuery(it) }
     LaunchedEffect(Unit) { delay(80); runCatching { firstKey.requestFocus() } }
 
     val q = query.trim()
@@ -91,6 +93,8 @@ fun SearchScreen(
                     if (query.isEmpty()) "Search apps, or anything" else query + "▏",
                     color = if (query.isEmpty()) c.faintText else c.text, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1,
                 )
+                PillButton("Speak", speak, icon = androidx.compose.material.icons.Icons.Outlined.Mic, compact = true, primary = true)
+                Spacer(Modifier.width(6.dp))
                 PillButton("Back", onClose, compact = true, selected = true)
             }
 
