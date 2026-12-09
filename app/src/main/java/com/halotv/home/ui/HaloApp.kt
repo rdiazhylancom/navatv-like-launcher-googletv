@@ -234,7 +234,7 @@ fun HaloApp(
                         Screen.ADD_CHANNELS -> {
                             val added = remember(prefs.myChannels) { prefs.myChannels.map { it.url }.toSet() }
                             AddChannelsScreen(
-                                added = added, query = addQuery,
+                                added = added, query = addQuery, entryOpen = addEntry != null,
                                 onSearch = { addEntry = "query" },
                                 onOwnLink = { addEntry = "own" },
                                 onToggle = { ch ->

@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -57,9 +58,12 @@ fun AddChannelsScreen(
     onSearch: () -> Unit,
     onOwnLink: () -> Unit,
     onToggle: (Channel) -> Unit,
+    entryOpen: Boolean = false,
 ) {
     val c = LocalHalo.current
     val ctx = LocalContext.current
+    val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(entryOpen) { if (!entryOpen) { kotlinx.coroutines.delay(120); runCatching { searchFocus.requestFocus() } } }
     var source by remember { mutableStateOf(ChannelDirectory.sources.first()) }
     val loaded by produceState<List<Channel>?>(null, source) { value = null; value = ChannelDirectory.load(ctx, source) }
     val q = query.trim()
@@ -81,7 +85,7 @@ fun AddChannelsScreen(
         }
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PillButton(if (q.isEmpty()) "Search" else "“$q”", onSearch, icon = Icons.Outlined.Search, compact = true, primary = true)
+            PillButton(if (q.isEmpty()) "Search" else "“$q”", onSearch, modifier = Modifier.focusRequester(searchFocus), icon = Icons.Outlined.Search, compact = true, primary = true)
             Spacer(Modifier.width(8.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(ChannelDirectory.sources, key = { it.id }) { s ->

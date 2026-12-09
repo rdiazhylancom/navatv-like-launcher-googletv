@@ -22,7 +22,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PhotoLibrary
@@ -51,6 +52,8 @@ fun GalleryScreen(onPick: (Uri) -> Unit) {
     val c = LocalHalo.current
     val ctx = LocalContext.current
     val images by produceState<List<GalleryImage>?>(null) { value = withContext(Dispatchers.IO) { Gallery.list(ctx) } }
+    val first = remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(images?.size) { if (!images.isNullOrEmpty()) { kotlinx.coroutines.delay(120); runCatching { first.requestFocus() } } }
     Column(Modifier.fillMaxSize().padding(horizontal = 48.dp)) {
         Spacer(Modifier.height(24.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -70,13 +73,13 @@ fun GalleryScreen(onPick: (Uri) -> Unit) {
             else -> LazyVerticalGrid(
                 columns = GridCells.Fixed(4), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
                 contentPadding = PaddingValues(6.dp),
-            ) { items(list, key = { it.uri.toString() }) { img -> Thumb(img) { onPick(img.uri) } } }
+            ) { itemsIndexed(list, key = { _, it -> it.uri.toString() }) { i, img -> Thumb(img, if (i == 0) Modifier.focusRequester(first) else Modifier) { onPick(img.uri) } } }
         }
     }
 }
 
 @Composable
-private fun Thumb(img: GalleryImage, onClick: () -> Unit) {
+private fun Thumb(img: GalleryImage, modifier: Modifier, onClick: () -> Unit) {
     val c = LocalHalo.current
     val ctx = LocalContext.current
     val src = rememberFocusSource()
@@ -84,7 +87,7 @@ private fun Thumb(img: GalleryImage, onClick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     val bmp by produceState<Bitmap?>(null, img.uri) { value = withContext(Dispatchers.IO) { Gallery.thumb(ctx, img.uri) } }
     Box(
-        Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape).background(c.glassStrong, shape)
+        modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape).background(c.glassStrong, shape)
             .border(if (focused) 3.dp else 1.dp, if (focused) c.accent else c.glassBorder, shape)
             .clickable(interactionSource = src, indication = null, onClick = onClick),
     ) {
