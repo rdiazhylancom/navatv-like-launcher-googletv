@@ -22,6 +22,7 @@ class HomeKeyService : AccessibilityService() {
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode == KeyEvent.KEYCODE_HOME) {
+            if (Profile.isKids(applicationContext)) return false   // kids profile: Google TV's Kids home keeps the Home button
             if (event.action == KeyEvent.ACTION_UP) goHome()
             return true
         }
@@ -34,7 +35,7 @@ class HomeKeyService : AccessibilityService() {
                 if (d != null && d.contains("select to", true) && d.contains(',')) {
                     lastClickAt = System.currentTimeMillis()
                     Log.d("HaloProfile", "OK on '" + d.substringBefore(',') + "'")
-                    Profile.setActive(applicationContext, d.substringBefore(','))
+                    Profile.setActive(applicationContext, d.substringBefore(','), d.takeIf { Profile.looksKids(it) })
                 } else Log.d("HaloProfile", "OK but focused desc=" + d)
             }
         }
@@ -47,6 +48,7 @@ class HomeKeyService : AccessibilityService() {
     private var lastClickAt = 0L
     private var lastOkAt = 0L
     private var focusedName: String? = null
+    private var focusedDesc: String? = null
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         event ?: return
@@ -57,17 +59,17 @@ class HomeKeyService : AccessibilityService() {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
                 val cls = event.className?.toString() ?: ""
                 if (cls.contains("profile", true)) { chooserUntil = now + 60_000; scanChooser(); handler.postDelayed({ captureAvatars() }, 800); handler.postDelayed({ lastShot = 0; captureAvatars() }, 2_200) }
-                else if (now > allowStockUntil) { applyPendingSwitch(); goHome() }   // any other stock screen (e.g. after Back from the picker) goes to Halo
+                else if (now > allowStockUntil) { applyPendingSwitch(); if (!Profile.isKids(applicationContext)) goHome() }   // any other stock screen (e.g. after Back from the picker) goes to Halo
                 else watchStock()
             }
             AccessibilityEvent.TYPE_VIEW_CLICKED -> {
                 val d = describe(event.source)
-                if (d != null && d.contains("select to log in", true)) { lastClickAt = now; Profile.setActive(applicationContext, d.substringBefore(',')) }
+                if (d != null && d.contains("select to log in", true)) { lastClickAt = now; Profile.setActive(applicationContext, d.substringBefore(','), d) }
             }
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> if (now < chooserUntil) scanChooser()
             AccessibilityEvent.TYPE_VIEW_FOCUSED, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED -> if (now < chooserUntil) {
                 val d = describe(event.source) ?: event.contentDescription?.toString()
-                if (d != null && d.contains("select to", true) && d.contains(',')) focusedName = d.substringBefore(',').trim()
+                if (d != null && d.contains("select to", true) && d.contains(',')) { focusedName = d.substringBefore(',').trim(); focusedDesc = d }
             }
         }
     }
@@ -76,8 +78,8 @@ class HomeKeyService : AccessibilityService() {
     /** The picker closed right after OK: the avatar that had focus is the profile that was picked. */
     private fun applyPendingSwitch() {
         val n = focusedName ?: return
-        if (System.currentTimeMillis() - lastOkAt < 3_000) { Log.d("HaloProfile", "switch via focus -> $n"); Profile.setActive(applicationContext, n) }
-        focusedName = null
+        if (System.currentTimeMillis() - lastOkAt < 3_000) { Log.d("HaloProfile", "switch via focus -> $n"); Profile.setActive(applicationContext, n, focusedDesc) }
+        focusedName = null; focusedDesc = null
     }
 
     private fun describe(n: AccessibilityNodeInfo?): String? {
@@ -101,7 +103,8 @@ class HomeKeyService : AccessibilityService() {
     private fun scanChooser() {
         if (System.currentTimeMillis() - lastClickAt < 4_000) return
         val hit = find(rootInActiveWindow, 0) { it.contentDescription?.contains("continue with current account", true) == true } ?: return
-        Profile.setActive(applicationContext, hit.contentDescription.toString().substringBefore(','))
+        val d = hit.contentDescription.toString()
+        Profile.setActive(applicationContext, d.substringBefore(','), d.takeIf { Profile.looksKids(it) })
     }
 
     private var lastShot = 0L
@@ -166,6 +169,7 @@ class HomeKeyService : AccessibilityService() {
             val pkg = root?.packageName?.toString()
             if (pkg == packageName) return
             val now = System.currentTimeMillis()
+            if (Profile.isKids(applicationContext)) return
             if (pkg in STOCK_LAUNCHERS && now > allowStockUntil && !chooserShowing(root)) { goHome(); return }
             if (now < pollUntil) handler.postDelayed(this, 700)
         }
