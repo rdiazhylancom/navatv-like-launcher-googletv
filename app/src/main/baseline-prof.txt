@@ -1,0 +1,12 @@
+# Baseline profile: tells ART which code is hot so it is compiled ahead of time even on a fresh sideload.
+HSPLcom/halotv/home/**;->**(**)**
+Lcom/halotv/home/**;
+HSPLandroidx/recyclerview/widget/**;->**(**)**
+Landroidx/recyclerview/widget/**;
+HSPLandroidx/compose/runtime/**;->**(**)**
+HSPLandroidx/compose/ui/**;->**(**)**
+HSPLandroidx/compose/foundation/**;->**(**)**
+HSPLandroidx/compose/animation/**;->**(**)**
+HSPLandroidx/core/**;->**(**)**
+HSPLkotlin/**;->**(**)**
+HSPLkotlinx/coroutines/**;->**(**)**
