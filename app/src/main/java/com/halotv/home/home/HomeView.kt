@@ -182,7 +182,7 @@ class HomeView(
             ?: liveRow.focusedChild?.let { liveRow.getChildAdapterPosition(it) } ?: -1
         pendingFocusUrl = null
         channels = list.take(60)
-        liveMeta.text = if (demo) "${list.size} · DR broadcast" else "${list.size} · IPTV"
+        liveMeta.text = if (demo) "${list.size} channels" else "${list.size} · IPTV"
         liveAdapter.notifyDataSetChanged()
         if (keepPos >= 0) { val i = keepPos.coerceAtMost(channels.size); liveRow.post { if (liveRow.hasFocus()) liveRow.focusPosition(i) } }
     }
@@ -427,7 +427,7 @@ class HomeView(
                 LogoLoader.load(context, "", logo, 0)
                 card.background = round(c.glassStrong.toArgb(), dp(12).toFloat(), c.glassBorder.toArgb())
                 num.text = ""
-                name.text = "+  Add your playlist"; name.setTextColor(c.text.toArgb())
+                name.text = "+  Add channels"; name.setTextColor(c.text.toArgb())
                 card.setOnClickListener { callbacks.addPlaylist() }
                 card.setOnLongClickListener { callbacks.restoreChannels(); true }
             }
@@ -523,7 +523,7 @@ class HomeView(
         val ch = movingCh ?: return
         movingCh = null
         liveMeta.setTextColor(c.faintText.toArgb())
-        liveMeta.text = "${channels.size} · DR broadcast"
+        liveMeta.text = "${channels.size} channels"
         pendingFocusUrl = ch.url
         val pos = channels.indexOfFirst { it.url == ch.url }
         liveAdapter.notifyItemChanged(pos)

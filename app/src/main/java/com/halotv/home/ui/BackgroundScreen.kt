@@ -52,10 +52,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-private data class BgItem(val key: String, val title: String, val sub: String, val needsDownload: Boolean = false, val device: Boolean = false)
+private data class BgItem(val key: String, val title: String, val sub: String, val needsDownload: Boolean = false, val device: Boolean = false, val web: Boolean = false)
 
 @Composable
-fun BackgroundScreen(current: String, onChoose: (String) -> Unit, onDownload: suspend (String) -> Boolean, onPickDevice: () -> Unit) {
+fun BackgroundScreen(current: String, onChoose: (String) -> Unit, onDownload: suspend (String) -> Boolean, onPickDevice: () -> Unit, onWebLink: () -> Unit) {
     val c = LocalHalo.current
     val ctx = LocalContext.current
     val first = remember { FocusRequester() }
@@ -67,7 +67,8 @@ fun BackgroundScreen(current: String, onChoose: (String) -> Unit, onDownload: su
             add(BgItem("black", "Pure black", "OLED friendly"))
             Wallpaper.art.forEach { add(BgItem("art:${it.id}", it.title, "Built in")) }
             Wallpaper.photos.forEach { add(BgItem("photo:${it.id}", it.title, it.credit, needsDownload = true)) }
-            add(BgItem("custom", "Choose from device…", "Your own picture", device = true))
+            add(BgItem("custom", "Pictures on this TV…", "Your own picture", device = true))
+            add(BgItem("web", "From a web link…", "Paste an image link", web = true))
         }
     }
 
@@ -94,6 +95,7 @@ fun BackgroundScreen(current: String, onChoose: (String) -> Unit, onDownload: su
                 BgCard(item, selected, thumb, Modifier.then(if (item.key == "default") Modifier.focusRequester(first) else Modifier)) {
                     when {
                         item.device -> onPickDevice()
+                        item.web -> onWebLink()
                         else -> onChoose(item.key)
                     }
                 }
@@ -115,7 +117,7 @@ private fun BgCard(item: BgItem, selected: Boolean, thumb: Bitmap?, modifier: Mo
             .clickable(interactionSource = src, indication = null, onClick = onClick),
     ) {
         if (thumb != null) Image(thumb.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        else if (item.device) Icon(Icons.Outlined.FolderOpen, null, tint = c.subText, modifier = Modifier.align(Alignment.Center).size(28.dp))
+        else if (item.device || item.web) Icon(Icons.Outlined.FolderOpen, null, tint = c.subText, modifier = Modifier.align(Alignment.Center).size(28.dp))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)), startY = 120f)))
         Column(Modifier.align(Alignment.BottomStart).padding(10.dp)) {
             Text(item.title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)

@@ -61,7 +61,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 
-enum class Screen { HOME, STORE, LIVE, BACKGROUND }
+enum class Screen { HOME, STORE, LIVE, BACKGROUND, ADD_CHANNELS, GALLERY }
 
 interface SystemActions {
     fun launch(app: TvApp)
@@ -76,6 +76,7 @@ interface SystemActions {
     fun languageName(): String
     fun openPlayStore()
     fun pickBackground()
+    fun importBackground(uri: android.net.Uri)
     val version: String
 }
 
@@ -97,6 +98,9 @@ fun HaloApp(
     var searchOpen by ui::searchOpen
     var settingsOpen by ui::settingsOpen
     var playlistEntry by ui::playlistEntry
+    var addEntry by remember { mutableStateOf<String?>(null) }
+    var addQuery by remember { mutableStateOf("") }
+    var pendingUrl by remember { mutableStateOf("") }
     var query by ui::query
     var launching by ui::launching
     val toast by ui::toast
@@ -122,10 +126,11 @@ fun HaloApp(
     val onHome = remember(homeApps) { homeApps.map { it.pkg }.toSet() }
 
     val allChannels: List<Channel> by produceState(Playlist.demo, prefs.playlistUrl) { value = Playlist.load(ctx, prefs.playlistUrl) }
-    val channels = remember(allChannels, prefs.hiddenChannels, prefs.channelOrder) {
-        val visible = allChannels.filter { it.url !in prefs.hiddenChannels }
+    val channels = remember(allChannels, prefs.myChannels, prefs.hiddenChannels, prefs.channelOrder) {
+        val visible = (allChannels + prefs.myChannels).distinctBy { it.url }.filter { it.url !in prefs.hiddenChannels }
         val order = prefs.channelOrder?.withIndex()?.associate { (i, u) -> u to i }
-        if (order == null) visible else visible.withIndex().sortedBy { (i, ch) -> order[ch.url] ?: (10_000 + i) }.map { it.value }
+        val sorted = if (order == null) visible else visible.withIndex().sortedBy { (i, ch) -> order[ch.url] ?: (10_000 + i) }.map { it.value }
+        sorted.mapIndexed { i, ch -> ch.copy(number = i + 1) }
     }
     val net by produceState(sys.netState()) { while (true) { value = sys.netState(); delay(5000) } }
     val hour by produceState(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
@@ -157,6 +162,7 @@ fun HaloApp(
 
     BackHandler {
         when {
+            addEntry != null -> addEntry = null
             launching != null -> launching = null
             playlistEntry -> playlistEntry = false
             settingsOpen -> settingsOpen = false
@@ -223,7 +229,24 @@ fun HaloApp(
                             },
                             onDownload = { true },
                             onPickDevice = { sys.pickBackground() },
+                            onWebLink = { addEntry = "bgurl" },
                         )
+                        Screen.ADD_CHANNELS -> {
+                            val added = remember(prefs.myChannels) { prefs.myChannels.map { it.url }.toSet() }
+                            AddChannelsScreen(
+                                added = added, query = addQuery,
+                                onSearch = { addEntry = "query" },
+                                onOwnLink = { addEntry = "own" },
+                                onToggle = { ch ->
+                                    if (ch.url in added) { prefs.removeMyChannel(ch.url); showToast("“${ch.name}” removed") }
+                                    else {
+                                        prefs.addChannels(listOf(ch)); showToast("“${ch.name}” added to Live TV")
+                                        scope.launch { if (!com.halotv.home.data.ChannelDirectory.probe(ch)) showToast("“${ch.name}” didn't answer — it may be offline or region-locked") }
+                                    }
+                                },
+                            )
+                        }
+                        Screen.GALLERY -> GalleryScreen(onPick = { uri -> sys.importBackground(uri); screen = Screen.BACKGROUND })
                         Screen.LIVE -> LiveTvScreen(channels, liveStart, onExit = { screen = Screen.HOME })
                     }
                 }
@@ -250,7 +273,7 @@ fun HaloApp(
                     onAppearance = { prefs.cycleTheme(); showToast(prefs.themeMode.label) },
                     onHomeButton = { sys.openAccessibilitySettings() },
                     onScreensaver = { sys.openSettings(android.provider.Settings.ACTION_DREAM_SETTINGS) },
-                    onPlaylist = { settingsOpen = false; playlistEntry = true },
+                    onPlaylist = { settingsOpen = false; screen = Screen.ADD_CHANNELS },
                     onSound = { sys.openSettings(android.provider.Settings.ACTION_SOUND_SETTINGS) },
                     onAbout = { showToast("Halo TV ${sys.version} · ${apps.size} apps") },
                     onPower = { sys.power() },
@@ -273,6 +296,35 @@ fun HaloApp(
                     },
                     onClose = { searchOpen = false },
                 )
+            }
+
+            when (addEntry) {
+                "query" -> TextEntry("Search channels", "channel name or topic", addQuery, onDone = { addQuery = it; addEntry = null }, onCancel = { addEntry = null })
+                "own" -> TextEntry("Add my own link", "https://… (.m3u8 stream or .m3u playlist)", "https://",
+                    onDone = { url ->
+                        addEntry = null
+                        if (url.length > 8) scope.launch {
+                            showToast("Checking link…")
+                            val list = com.halotv.home.data.ChannelDirectory.fetchPlaylist(url)
+                            if (list != null) { prefs.addChannels(list); showToast("Added ${list.size} channels from your playlist") }
+                            else { pendingUrl = url; addEntry = "name" }
+                        }
+                    }, onCancel = { addEntry = null })
+                "name" -> TextEntry("Name this channel", "My channel", "",
+                    onDone = { n ->
+                        val host = runCatching { java.net.URI(pendingUrl).host }.getOrNull() ?: "My channel"
+                        prefs.addChannels(listOf(Channel(0, n.ifBlank { host }, "My channels", pendingUrl)))
+                        showToast("Added to Live TV"); addEntry = null
+                    }, onCancel = { addEntry = null })
+                "bgurl" -> TextEntry("Background picture link", "https://…/picture.jpg", "https://",
+                    onDone = { url ->
+                        addEntry = null
+                        if (url.length > 8) scope.launch {
+                            showToast("Downloading picture…")
+                            val ok = withContext(kotlinx.coroutines.Dispatchers.IO) { com.halotv.home.data.Wallpaper.importUrl(ctx, url) }
+                            if (ok) prefs.saveBackground("custom:" + System.currentTimeMillis()) else showToast("Couldn't use that link — it must point straight to a picture")
+                        }
+                    }, onCancel = { addEntry = null })
             }
 
             if (playlistEntry) {

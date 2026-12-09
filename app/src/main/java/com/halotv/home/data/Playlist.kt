@@ -17,28 +17,23 @@ data class Channel(
 )
 
 object Playlist {
-    /** Built-in channel list (Dominican Republic free-to-air web streams), used until you add your own M3U playlist. */
-    const val BUILT_IN_ASSET = "do-channels.m3u"
 
     /** Openly licensed test streams, the last-resort fallback. */
     val demo = listOf(
-        Channel(1, "Big Buck Bunny", "Demo", "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"),
-        Channel(2, "Tears of Steel", "Demo", "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8"),
-        Channel(3, "Sintel", "Demo", "https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8"),
+        Channel(1, "Big Buck Bunny", "Demo", "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", "demo:bunny"),
+        Channel(2, "Tears of Steel", "Demo", "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8", "demo:robot"),
+        Channel(3, "Sintel", "Demo", "https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8", "demo:dragon"),
     )
 
     suspend fun load(context: Context, url: String): List<Channel> = withContext(Dispatchers.IO) {
-        if (url.isBlank()) return@withContext builtIn(context).ifEmpty { demo }
+        if (url.isBlank()) return@withContext demo
         runCatching {
             val conn = URL(url).openConnection() as HttpURLConnection
             conn.connectTimeout = 8000; conn.readTimeout = 15000
             conn.setRequestProperty("User-Agent", "HaloTV/2")
             conn.inputStream.bufferedReader().use { parse(it.readText()) }
-        }.getOrDefault(emptyList()).ifEmpty { builtIn(context).ifEmpty { demo } }
+        }.getOrDefault(emptyList()).ifEmpty { demo }
     }
-
-    fun builtIn(context: Context): List<Channel> =
-        runCatching { context.assets.open(BUILT_IN_ASSET).bufferedReader().use { parse(it.readText()) } }.getOrDefault(emptyList())
 
     fun parse(text: String): List<Channel> {
         val out = ArrayList<Channel>()

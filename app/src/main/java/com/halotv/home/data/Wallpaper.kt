@@ -93,6 +93,17 @@ object Wallpaper {
         true
     }.getOrDefault(false)
 
+    /** Downloads a picture from a web link and sets it as the custom background. */
+    fun importUrl(ctx: Context, url: String): Boolean = runCatching {
+        val tmp = File(ctx.cacheDir, "bg-download.tmp")
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 10_000; c.readTimeout = 20_000; c.instanceFollowRedirects = true
+        c.setRequestProperty("User-Agent", "HaloTV/2.7 (Android TV launcher; wallpaper fetch)")
+        if (c.responseCode != 200) return false
+        c.inputStream.use { i -> tmp.outputStream().use { i.copyTo(it) } }
+        val ok = importCustom(ctx, Uri.fromFile(tmp)); tmp.delete(); ok
+    }.getOrDefault(false)
+
     // ---- drawing ----
 
     private fun solid(color: Int, w: Int = 16, h: Int = 9) = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }

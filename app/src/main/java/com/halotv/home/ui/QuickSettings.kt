@@ -110,7 +110,7 @@ fun QuickSettingsPanel(
         QsTile("Appearance", appearance, Icons.Outlined.Contrast, onClick = onAppearance),
         QsTile("Home button", homeButton, Icons.Outlined.Home, onClick = onHomeButton),
         QsTile("Screensaver", "System", Icons.Outlined.NightsStay, onClick = onScreensaver),
-        QsTile("Playlist", "$channelCount channels", Icons.AutoMirrored.Outlined.List, onClick = onPlaylist),
+        QsTile("Channels", "$channelCount channels", Icons.AutoMirrored.Outlined.List, onClick = onPlaylist),
         QsTile("Sound", "HDMI — TV", Icons.Outlined.Speaker, onClick = onSound),
         QsTile("About", "Halo TV $version", Icons.Outlined.Info, onClick = onAbout),
         QsTile("Power", "Turn off", Icons.Outlined.PowerSettingsNew, onClick = onPower),

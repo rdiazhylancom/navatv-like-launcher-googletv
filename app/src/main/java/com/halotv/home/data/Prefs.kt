@@ -28,6 +28,8 @@ class Prefs(context: Context) {
         private set
     var background by mutableStateOf(sp.getString("bg", "default")!!)
         private set
+    var myChannels by mutableStateOf(loadMy())
+        private set
     var reduceMotion by mutableStateOf(sp.getBoolean("reduceMotion", false))
         private set
 
@@ -46,6 +48,32 @@ class Prefs(context: Context) {
     fun restoreChannels() { hiddenChannels = emptySet(); sp.edit().remove("hiddenCh").apply() }
     fun saveChannelOrder(urls: List<String>) { channelOrder = urls; sp.edit().putString("chOrder", urls.joinToString("\n")).apply() }
     fun saveBackground(v: String) { background = v; sp.edit().putString("bg", v).apply() }
+    private fun loadMy(): List<Channel> = runCatching {
+        val a = org.json.JSONArray(sp.getString("my", "[]"))
+        (0 until a.length()).map {
+            val o = a.getJSONObject(it)
+            val h = o.optJSONObject("h")
+            Channel(0, o.getString("n"), o.optString("g"), o.getString("u"), o.optString("l"),
+                h?.keys()?.asSequence()?.associateWith { k -> h.getString(k) } ?: emptyMap())
+        }
+    }.getOrDefault(emptyList())
+
+    private fun saveMy() {
+        val a = org.json.JSONArray()
+        myChannels.forEach { a.put(org.json.JSONObject().put("n", it.name).put("g", it.group).put("u", it.url).put("l", it.logo).put("h", org.json.JSONObject(it.headers))) }
+        sp.edit().putString("my", a.toString()).apply()
+    }
+
+    fun addChannels(list: List<Channel>) {
+        val have = myChannels.map { it.url }.toSet()
+        myChannels = myChannels + list.filter { it.url !in have }
+        hiddenChannels = hiddenChannels - list.map { it.url }.toSet()
+        sp.edit().putStringSet("hiddenCh", hiddenChannels).apply()
+        saveMy()
+    }
+
+    fun removeMyChannel(url: String) { myChannels = myChannels.filter { it.url != url }; saveMy() }
+
     fun toggleClock() { clock24 = !clock24; sp.edit().putBoolean("clock24", clock24).apply() }
     fun toggleMotion() { reduceMotion = !reduceMotion; sp.edit().putBoolean("reduceMotion", reduceMotion).apply() }
 

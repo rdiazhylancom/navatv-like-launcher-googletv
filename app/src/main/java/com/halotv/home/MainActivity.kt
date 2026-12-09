@@ -54,9 +54,26 @@ class MainActivity : ComponentActivity(), SystemActions {
         }
     }
 
+    private val askGallery = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) ui.screen = Screen.GALLERY else ui.showToast("Allow access to pictures to browse them — or use “From a web link”")
+    }
+
     override fun pickBackground() {
+        // Google TV usually has no file-picker app, so fall back to Halo's own picture browser.
         try { pickImage.launch(arrayOf("image/*")) }
-        catch (e: Exception) { ui.showToast("No file browser on this TV — install “Files by Google” from Google Play to pick a picture") }
+        catch (e: Exception) {
+            val perm = if (android.os.Build.VERSION.SDK_INT >= 33) android.Manifest.permission.READ_MEDIA_IMAGES else android.Manifest.permission.READ_EXTERNAL_STORAGE
+            if (checkSelfPermission(perm) == android.content.pm.PackageManager.PERMISSION_GRANTED) ui.screen = Screen.GALLERY
+            else askGallery.launch(perm)
+        }
+    }
+
+    override fun importBackground(uri: android.net.Uri) {
+        lifecycleScope.launch {
+            ui.showToast("Setting your background…")
+            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.halotv.home.data.Wallpaper.importCustom(applicationContext, uri) }
+            if (ok) prefs.saveBackground("custom:" + System.currentTimeMillis()) else ui.showToast("Couldn't use that picture")
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -114,12 +131,12 @@ class MainActivity : ComponentActivity(), SystemActions {
         }
         override fun isFavorite(app: TvApp) = app.pkg in prefs.favorites
         override fun openChannel(index: Int) { ui.liveStart = index; ui.screen = Screen.LIVE }
-        override fun addPlaylist() { ui.playlistEntry = true }
+        override fun addPlaylist() { ui.screen = Screen.ADD_CHANNELS }
         override fun saveChannelOrder(urls: List<String>) { prefs.saveChannelOrder(urls); ui.showToast("Channel order saved") }
         override fun saveOrder(pkgs: List<String>) { prefs.setHome(pkgs); ui.showToast("App order saved") }
         override fun hideChannel(ch: com.halotv.home.data.Channel) { prefs.hideChannel(ch.url); ui.showToast("Removed “${ch.name}” · hold OK on “Add your playlist” to bring channels back") }
         override fun restoreChannels() {
-            if (prefs.hiddenChannels.isEmpty()) ui.playlistEntry = true
+            if (prefs.hiddenChannels.isEmpty()) ui.showToast("No removed channels to bring back")
             else { prefs.restoreChannels(); ui.showToast("Removed channels restored") }
         }
         override fun region() = prefs.region

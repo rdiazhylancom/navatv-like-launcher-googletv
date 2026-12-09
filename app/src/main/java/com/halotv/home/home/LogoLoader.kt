@@ -21,8 +21,36 @@ object LogoLoader {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
 
+    /** Bitmap for compose lists (blocking; call from a background dispatcher). */
+    fun bitmapBlocking(ctx: Context, url: String, maxPx: Int): Bitmap? {
+        if (url.isBlank()) return null
+        if (url.startsWith("demo:")) return demo(url)
+        mem.get(url)?.let { return it }
+        val bmp = runCatching { fetch(ctx.applicationContext, url, maxPx) }.getOrNull() ?: return null
+        mem.put(url, bmp); return bmp
+    }
+
+    /** Built-in logos for the demo channels: a coloured badge with an emoji, drawn once. */
+    private fun demo(url: String): Bitmap = mem.get(url) ?: run {
+        val (glyph, c1, c2) = when (url.removePrefix("demo:")) {
+            "bunny" -> Triple("\uD83D\uDC30", 0xFF3DDC97.toInt(), 0xFF1B8A5A.toInt())
+            "robot" -> Triple("\uD83E\uDD16", 0xFF63B3FF.toInt(), 0xFF2D5BD6.toInt())
+            else -> Triple("\uD83D\uDC09", 0xFFFF8A5B.toInt(), 0xFFC2410C.toInt())
+        }
+        val s = 160
+        val b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+        val cv = android.graphics.Canvas(b)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.shader = android.graphics.LinearGradient(0f, 0f, s.toFloat(), s.toFloat(), c1, c2, android.graphics.Shader.TileMode.CLAMP)
+        cv.drawCircle(s / 2f, s / 2f, s / 2f - 2, p)
+        p.shader = null; p.textSize = s * 0.56f; p.textAlign = android.graphics.Paint.Align.CENTER
+        cv.drawText(glyph, s / 2f, s / 2f + s * 0.2f, p)
+        mem.put(url, b); b
+    }
+
     fun load(ctx: Context, url: String, into: ImageView, maxPx: Int) {
         into.tag = url
+        if (url.startsWith("demo:")) { into.setImageBitmap(demo(url)); return }
         if (url.isBlank()) { into.setImageDrawable(null); return }
         mem.get(url)?.let { into.setImageBitmap(it); return }
         into.setImageDrawable(null)
