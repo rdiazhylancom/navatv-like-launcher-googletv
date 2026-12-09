@@ -88,6 +88,7 @@ fun LiveTvScreen(channels: List<Channel>, startIndex: Int, onExit: () -> Unit) {
 
     LaunchedEffect(index) {
         channels.getOrNull(index)?.let {
+            if (it.url.startsWith("web:")) { player.stop(); return@let }
             val http = DefaultHttpDataSource.Factory()
                 .setUserAgent(it.headers["User-Agent"] ?: "Mozilla/5.0 (Linux; Android 14) HaloTV")
                 .setAllowCrossProtocolRedirects(true)
@@ -99,9 +100,16 @@ fun LiveTvScreen(channels: List<Channel>, startIndex: Int, onExit: () -> Unit) {
         showNumber = true; delay(2200); showNumber = false
     }
     LaunchedEffect(overlay, index) { showInfo = true; delay(4500); showInfo = false }
-    LaunchedEffect(Unit) { delay(50); runCatching { focus.requestFocus() } }
+    val isWeb = channels.getOrNull(index)?.url?.startsWith("web:") == true
+    LaunchedEffect(isWeb) { if (!isWeb) { delay(50); runCatching { focus.requestFocus() } } }
 
     val ch = channels.getOrNull(index)
+    if (ch != null && ch.url.startsWith("web:")) {
+        WebChannel(ch.url.removePrefix("web:"), onExit,
+            onNext = { index = (index + 1) % channels.size },
+            onPrev = { index = (index - 1 + channels.size) % channels.size })
+        return
+    }
     Box(
         Modifier.fillMaxSize().background(Color.Black)
             .focusRequester(focus)
