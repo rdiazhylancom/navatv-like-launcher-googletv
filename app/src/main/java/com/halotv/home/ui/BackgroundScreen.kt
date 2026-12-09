@@ -116,6 +116,7 @@ private fun BgCard(item: BgItem, selected: Boolean, thumb: Bitmap?, modifier: Mo
             .border(if (focused) 3.dp else 1.dp, if (focused) c.accent else c.glassBorder, shape)
             .clickable(interactionSource = src, indication = null, onClick = onClick),
     ) {
+        if (thumb == null && !item.device && !item.web) Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF14141C), Color(0xFF2E2E42)))))
         if (thumb != null) Image(thumb.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         else if (item.device || item.web) Icon(Icons.Outlined.FolderOpen, null, tint = c.subText, modifier = Modifier.align(Alignment.Center).size(28.dp))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)), startY = 120f)))

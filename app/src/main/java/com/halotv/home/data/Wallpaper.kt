@@ -68,18 +68,20 @@ object Wallpaper {
     }.getOrNull()
 
     private val thumbLock = Any()
+    @Volatile private var thumbCooldownUntil = 0L
 
     /** Small preview of a not-yet-downloaded photo (fetched one at a time, politely, and cached). */
     private fun remoteThumb(ctx: Context, p: WallpaperPhoto): Bitmap? = runCatching {
         val f = File(File(ctx.cacheDir, "wpthumbs").apply { mkdirs() }, "${p.id}.jpg")
         synchronized(thumbLock) {
-            if (!f.exists() || f.length() == 0L) {
+            if ((!f.exists() || f.length() == 0L) && System.currentTimeMillis() > thumbCooldownUntil) {
                 val c = URL(p.url.replace("/1920px-", "/400px-")).openConnection() as HttpURLConnection
                 c.connectTimeout = 8000; c.readTimeout = 12_000
                 c.setRequestProperty("User-Agent", "HaloTV/2.7 (Android TV launcher; wallpaper preview)")
                 if (c.responseCode == 200 && c.contentType?.startsWith("image/") == true) c.inputStream.use { i -> f.outputStream().use { i.copyTo(it) } }
+                else thumbCooldownUntil = System.currentTimeMillis() + 10 * 60_000L // rate-limited: stop asking for a while
                 c.disconnect()
-                Thread.sleep(400)
+                Thread.sleep(2500)
             }
         }
         if (f.exists() && f.length() > 0) fromFile(f, maxW = 480, scrim = false) else null

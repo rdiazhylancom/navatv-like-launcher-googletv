@@ -131,9 +131,9 @@ class MainActivity : ComponentActivity(), SystemActions {
         override fun isFavorite(app: TvApp) = app.pkg in prefs.favorites
         override fun openChannel(index: Int) { ui.liveStart = index; ui.screen = Screen.LIVE }
         override fun addPlaylist() { ui.screen = Screen.ADD_CHANNELS }
-        override fun saveChannelOrder(urls: List<String>) { prefs.saveChannelOrder(urls); ui.showToast("Channel order saved") }
+        override fun saveChannelOrder(urls: List<String>, quiet: Boolean) { prefs.saveChannelOrder(urls); if (!quiet) ui.showToast("Channel order saved") }
         override fun saveOrder(pkgs: List<String>) { prefs.setHome(pkgs); ui.showToast("App order saved") }
-        override fun hideChannel(ch: com.halotv.home.data.Channel) { prefs.hideChannel(ch.url); ui.showToast("Removed “${ch.name}” · hold OK on “Add your playlist” to bring channels back") }
+        override fun hideChannel(ch: com.halotv.home.data.Channel) { prefs.hideChannel(ch.url); ui.showToast("Removed “${ch.name}” · hold OK on “Add channels” to bring them back") }
         override fun restoreChannels() {
             if (prefs.hiddenChannels.isEmpty()) ui.showToast("No removed channels to bring back")
             else { prefs.restoreChannels(); ui.showToast("Removed channels restored") }

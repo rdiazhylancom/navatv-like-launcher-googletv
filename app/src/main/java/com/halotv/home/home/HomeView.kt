@@ -58,7 +58,7 @@ class HomeView(
         fun region(): String
         fun clock24(): Boolean
         fun saveOrder(pkgs: List<String>)
-        fun saveChannelOrder(urls: List<String>)
+        fun saveChannelOrder(urls: List<String>, quiet: Boolean)
         fun hideChannel(ch: Channel)
         fun restoreChannels()
     }
@@ -413,7 +413,7 @@ class HomeView(
                 val hasLogo = ch.logo.isNotBlank()
                 card.background = if (hasLogo) round(if (c.dark) 0xFFE4E4E8.toInt() else 0xFFFFFFFF.toInt(), dp(12).toFloat(), c.glassBorder.toArgb())
                     else GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(a.toArgb(), b.toArgb())).apply { cornerRadius = dp(12).toFloat() }
-                LogoLoader.load(context, ch.logo, logo, dp(110))
+                LogoLoader.load(context, if (ch.logo.isBlank()) "initial:" + initials(ch.name) else ch.logo, logo, dp(110))
                 num.text = "${ch.number}"
                 num.setTextColor(if (hasLogo) 0xFF8C8EA0.toInt() else 0xFFFFFFFF.toInt())
                 name.text = ch.name
@@ -439,6 +439,8 @@ class HomeView(
             }
         }
     }
+
+    private fun initials(n: String) = n.split(' ', '-').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "TV" }
 
     private fun cardView(): View {
         val card = FrameLayout(context).apply {
@@ -519,7 +521,7 @@ class HomeView(
         (card as FrameLayout).foreground = moveRing(dp(12).toFloat())
     }
 
-    private fun finishChMove(save: Boolean = true) {
+    private fun finishChMove(save: Boolean = true, quiet: Boolean = false) {
         val ch = movingCh ?: return
         movingCh = null
         liveMeta.setTextColor(c.faintText.toArgb())
@@ -527,7 +529,7 @@ class HomeView(
         pendingFocusUrl = ch.url
         val pos = channels.indexOfFirst { it.url == ch.url }
         liveAdapter.notifyItemChanged(pos)
-        if (save) callbacks.saveChannelOrder(channels.map { it.url })
+        if (save) callbacks.saveChannelOrder(channels.map { it.url }, quiet)
     }
 
     private fun chMoveKey(event: android.view.KeyEvent): Boolean {
@@ -539,7 +541,7 @@ class HomeView(
             android.view.KeyEvent.KEYCODE_DPAD_LEFT -> from - 1
             android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> from + 1
             android.view.KeyEvent.KEYCODE_DPAD_DOWN -> {
-                finishChMove(); removeArmed = ch.url; liveAdapter.notifyItemChanged(from); return true
+                finishChMove(quiet = true); removeArmed = ch.url; liveAdapter.notifyItemChanged(from); return true
             }
             android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER, android.view.KeyEvent.KEYCODE_BACK,
             android.view.KeyEvent.KEYCODE_DPAD_UP -> { finishChMove(); return true }
