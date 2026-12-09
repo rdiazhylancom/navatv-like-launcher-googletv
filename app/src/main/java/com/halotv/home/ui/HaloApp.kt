@@ -230,6 +230,7 @@ fun HaloApp(
                             onDownload = { true },
                             onPickDevice = { sys.pickBackground() },
                             onWebLink = { addEntry = "bgurl" },
+                            entryOpen = addEntry != null,
                         )
                         Screen.ADD_CHANNELS -> {
                             val added = remember(prefs.myChannels) { prefs.myChannels.map { it.url }.toSet() }
@@ -307,6 +308,7 @@ fun HaloApp(
                             showToast("Checking link…")
                             val list = com.halotv.home.data.ChannelDirectory.fetchPlaylist(url)
                             if (list != null) { prefs.addChannels(list); showToast("Added ${list.size} channels from your playlist") }
+                            else if (channels.any { it.url == url }) showToast("That stream is already in your Live TV row")
                             else { pendingUrl = url; addEntry = "name" }
                         }
                     }, onCancel = { addEntry = null })

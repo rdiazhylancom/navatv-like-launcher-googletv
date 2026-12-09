@@ -55,11 +55,11 @@ import kotlinx.coroutines.withContext
 private data class BgItem(val key: String, val title: String, val sub: String, val needsDownload: Boolean = false, val device: Boolean = false, val web: Boolean = false)
 
 @Composable
-fun BackgroundScreen(current: String, onChoose: (String) -> Unit, onDownload: suspend (String) -> Boolean, onPickDevice: () -> Unit, onWebLink: () -> Unit) {
+fun BackgroundScreen(current: String, onChoose: (String) -> Unit, onDownload: suspend (String) -> Boolean, onPickDevice: () -> Unit, onWebLink: () -> Unit, entryOpen: Boolean = false) {
     val c = LocalHalo.current
     val ctx = LocalContext.current
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { delay(80); runCatching { first.requestFocus() } }
+    LaunchedEffect(entryOpen) { if (!entryOpen) { delay(100); runCatching { first.requestFocus() } } }
 
     val items = remember {
         buildList {
@@ -91,7 +91,7 @@ fun BackgroundScreen(current: String, onChoose: (String) -> Unit, onDownload: su
             items(items, key = { it.key }) { item ->
                 val selected = if (item.device) current.startsWith("custom:") else item.key == current
                 val key = if (item.device && current.startsWith("custom:")) current else item.key
-                val thumb by produceState<Bitmap?>(null, key, current) { value = withContext(Dispatchers.Default) { if (item.device) Wallpaper.thumb(ctx, if (current.startsWith("custom:")) current else "none") else Wallpaper.thumb(ctx, item.key) } }
+                val thumb by produceState<Bitmap?>(null, key, current) { value = withContext(Dispatchers.IO) { if (item.device) Wallpaper.thumb(ctx, if (current.startsWith("custom:")) current else "none") else Wallpaper.thumb(ctx, item.key) } }
                 BgCard(item, selected, thumb, Modifier.then(if (item.key == "default") Modifier.focusRequester(first) else Modifier)) {
                     when {
                         item.device -> onPickDevice()

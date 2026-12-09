@@ -58,10 +58,31 @@ object Wallpaper {
         when {
             bg == "black" -> solid(Color.BLACK, 160, 90)
             bg.startsWith("art:") -> art.firstOrNull { it.id == bg.removePrefix("art:") }?.let { drawArt(it, 320, 180) }
-            bg.startsWith("photo:") -> fromFile(photoFile(ctx, bg.removePrefix("photo:")), maxW = 480, scrim = false)
+            bg.startsWith("photo:") -> bg.removePrefix("photo:").let { id ->
+                val f = photoFile(ctx, id)
+                if (f.exists()) fromFile(f, maxW = 480, scrim = false) else photos.firstOrNull { it.id == id }?.let { remoteThumb(ctx, it) }
+            }
             bg.startsWith("custom:") -> fromFile(photoFile(ctx, "custom"), maxW = 480, scrim = false)
             else -> renderWallpaper(true, 320, 180)
         }
+    }.getOrNull()
+
+    private val thumbLock = Any()
+
+    /** Small preview of a not-yet-downloaded photo (fetched one at a time, politely, and cached). */
+    private fun remoteThumb(ctx: Context, p: WallpaperPhoto): Bitmap? = runCatching {
+        val f = File(File(ctx.cacheDir, "wpthumbs").apply { mkdirs() }, "${p.id}.jpg")
+        synchronized(thumbLock) {
+            if (!f.exists() || f.length() == 0L) {
+                val c = URL(p.url.replace("/1920px-", "/400px-")).openConnection() as HttpURLConnection
+                c.connectTimeout = 8000; c.readTimeout = 12_000
+                c.setRequestProperty("User-Agent", "HaloTV/2.7 (Android TV launcher; wallpaper preview)")
+                if (c.responseCode == 200 && c.contentType?.startsWith("image/") == true) c.inputStream.use { i -> f.outputStream().use { i.copyTo(it) } }
+                c.disconnect()
+                Thread.sleep(400)
+            }
+        }
+        if (f.exists() && f.length() > 0) fromFile(f, maxW = 480, scrim = false) else null
     }.getOrNull()
 
     /** Downloads a catalog photo (blocking; call off the main thread). */

@@ -59,9 +59,8 @@ class MainActivity : ComponentActivity(), SystemActions {
     }
 
     override fun pickBackground() {
-        // Google TV usually has no file-picker app, so fall back to Halo's own picture browser.
-        try { pickImage.launch(arrayOf("image/*")) }
-        catch (e: Exception) {
+        // Google TV has no file-picker app (it only shows a system "no app" toast), so always use Halo's own picture browser.
+        run {
             val perm = if (android.os.Build.VERSION.SDK_INT >= 33) android.Manifest.permission.READ_MEDIA_IMAGES else android.Manifest.permission.READ_EXTERNAL_STORAGE
             if (checkSelfPermission(perm) == android.content.pm.PackageManager.PERMISSION_GRANTED) ui.screen = Screen.GALLERY
             else askGallery.launch(perm)
