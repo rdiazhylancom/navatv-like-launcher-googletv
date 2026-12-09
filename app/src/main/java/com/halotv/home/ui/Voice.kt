@@ -23,9 +23,12 @@ fun rememberVoiceInput(onText: (String) -> Unit): () -> Unit {
     }
     return {
         try {
-            launcher.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak now"))
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak now")
+            // Skip Android's "complete action using" chooser: Google TV's own voice service (katniss) first.
+            val katniss = Intent(i).setPackage("com.google.android.katniss")
+            launcher.launch(if (katniss.resolveActivity(ctx.packageManager) != null) katniss else i)
         } catch (e: ActivityNotFoundException) {
             Toast.makeText(ctx, "Voice input isn't available on this TV", Toast.LENGTH_SHORT).show()
         }

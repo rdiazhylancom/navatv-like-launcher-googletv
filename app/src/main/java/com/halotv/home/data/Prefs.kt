@@ -65,8 +65,8 @@ class Prefs(context: Context) {
     }
 
     fun addChannels(list: List<Channel>) {
-        val have = myChannels.map { it.url }.toSet()
-        myChannels = myChannels + list.filter { it.url !in have }
+        val incoming = list.map { it.url }.toSet()
+        myChannels = myChannels.filter { it.url !in incoming } + list.distinctBy { it.url }
         hiddenChannels = hiddenChannels - list.map { it.url }.toSet()
         sp.edit().putStringSet("hiddenCh", hiddenChannels).apply()
         saveMy()

@@ -134,11 +134,14 @@ class MainActivity : ComponentActivity(), SystemActions {
         override fun saveChannelOrder(urls: List<String>, quiet: Boolean) { prefs.saveChannelOrder(urls); if (!quiet) ui.showToast("Channel order saved") }
         override fun profileName(): String = runCatching {
             getSystemService(android.os.UserManager::class.java).userName.takeIf { it.isNotBlank() }
+        }.getOrNull() ?: runCatching {
+            // Google account name, when the account permission is granted
+            android.accounts.AccountManager.get(this@MainActivity).getAccountsByType("com.google").firstOrNull()?.name?.takeIf { it.isNotBlank() }
         }.getOrNull() ?: "?"
 
         override fun openProfiles() {
             // Google TV's own profile picker. Allow the stock launcher to show for a moment (the Home helper would otherwise bounce it).
-            HomeKeyService.allowStockUntil = System.currentTimeMillis() + 60_000
+            HomeKeyService.allowStockUntil = System.currentTimeMillis() + 4_000
             val chooser = "com.google.android.apps.tv.launcherx"
             val tries = listOf(
                 Intent().setClassName(chooser, "$chooser.profile.chooser.ProfileChooserActivity"),
@@ -150,7 +153,7 @@ class MainActivity : ComponentActivity(), SystemActions {
         }
 
         override fun saveOrder(pkgs: List<String>) { prefs.setHome(pkgs); ui.showToast("App order saved") }
-        override fun hideChannel(ch: com.halotv.home.data.Channel) { prefs.hideChannel(ch.url); ui.showToast("Removed “${ch.name}” · hold OK on “Add channels” to bring them back") }
+        override fun hideChannel(ch: com.halotv.home.data.Channel) { if (prefs.myChannels.any { it.url == ch.url }) prefs.removeMyChannel(ch.url) else prefs.hideChannel(ch.url); ui.showToast("Removed “${ch.name}” · hold OK on “Add channels” to bring them back") }
         override fun restoreChannels() {
             if (prefs.hiddenChannels.isEmpty()) ui.showToast("No removed channels to bring back")
             else { prefs.restoreChannels(); ui.showToast("Removed channels restored") }

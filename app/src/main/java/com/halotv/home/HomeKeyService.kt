@@ -26,7 +26,9 @@ class HomeKeyService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
-        if (pkg in STOCK_LAUNCHERS && System.currentTimeMillis() > allowStockUntil) goHome()
+        val cls = event.className?.toString() ?: ""
+        // The profile picker is part of the stock launcher; let it show, but bounce any other stock screen (e.g. after pressing Back from it).
+        if (pkg in STOCK_LAUNCHERS && !cls.contains("profile", true) && System.currentTimeMillis() > allowStockUntil) goHome()
     }
 
     override fun onInterrupt() {}
