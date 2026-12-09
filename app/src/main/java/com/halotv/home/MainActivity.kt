@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity(), SystemActions {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (kidsHandOff(intent)) { finish(); return }
         repo = AppRepository(applicationContext)
         prefs = Prefs(applicationContext)
         repo.pendingRefresh = { lifecycleScope.launch { repo.refresh() } }
@@ -98,12 +99,23 @@ class MainActivity : ComponentActivity(), SystemActions {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (kidsHandOff(intent)) { moveTaskToBack(true); return }
         readExtras(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME) || intent.getBooleanExtra(EXTRA_FROM_HOME_KEY, false) || intent.action == Intent.ACTION_MAIN) {
             homeSignal.intValue++
             ui.closeAll()
             homeView.post { homeView.focusFirst() }
         }
+    }
+
+    /** On a Google kids profile, Home belongs to Google TV's own Kids screen: pass the Home intent on to it. */
+    private fun kidsHandOff(i: Intent?): Boolean {
+        if (i == null || !i.hasCategory(Intent.CATEGORY_HOME) || !com.halotv.home.data.Profile.isKids(this)) return false
+        for (pkg in HomeKeyService.STOCK_LAUNCHERS) {
+            val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (runCatching { startActivity(home) }.isSuccess) return true
+        }
+        return false
     }
 
     override fun onResume() {
@@ -204,7 +216,7 @@ class MainActivity : ComponentActivity(), SystemActions {
         return super.dispatchKeyEvent(event)
     }
 
-    override fun onDestroy() { repo.unregister(); super.onDestroy() }
+    override fun onDestroy() { if (::repo.isInitialized) repo.unregister(); super.onDestroy() }
 
     private fun readExtras(i: Intent?) {
         com.halotv.home.ui.PerfFlags.read(i)
