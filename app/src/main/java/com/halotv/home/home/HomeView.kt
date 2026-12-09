@@ -164,12 +164,13 @@ class HomeView(
         val firstLoad = apps.isEmpty() && list.isNotEmpty()
         if (moving != null && list.map { it.pkg } == apps.map { it.pkg }) return
         if (moving != null) { moving = null; appsMeta.setTextColor(c.faintText.toArgb()) }
+        val hadFocus = appsRow.hasFocus()
         val keepPkg = pendingFocusPkg ?: (appsRow.focusedChild?.tag as? TvApp)?.pkg
         pendingFocusPkg = null
         apps = list
         appsMeta.text = callbacks.region()
         appsAdapter.notifyDataSetChanged()
-        if (keepPkg != null) { val i = list.indexOfFirst { it.pkg == keepPkg }.coerceAtLeast(0); appsRow.post { if (appsRow.hasFocus()) appsRow.focusPosition(i) } }
+        if (keepPkg != null) { val i = list.indexOfFirst { it.pkg == keepPkg }.coerceAtLeast(0); appsRow.post { if (hadFocus && !ui.overlayActive) appsRow.focusPosition(i) } }
         if (heroApp == null || list.none { it.pkg == heroApp?.pkg }) showHero(list.firstOrNull())
         else updateFav()
         if (firstLoad && !ui.overlayActive) post { focusFirst() }
@@ -178,13 +179,14 @@ class HomeView(
     fun setChannels(list: List<Channel>, demo: Boolean) {
         if (movingCh != null && list.map { it.url } == channels.map { it.url }) return
         movingCh = null
+        val hadFocus = liveRow.hasFocus()
         val keepPos = pendingFocusUrl?.let { u -> list.indexOfFirst { it.url == u } }?.takeIf { it >= 0 }
             ?: liveRow.focusedChild?.let { liveRow.getChildAdapterPosition(it) } ?: -1
         pendingFocusUrl = null
         channels = list.take(60)
         liveMeta.text = if (demo) "${list.size} channels" else "${list.size} · IPTV"
         liveAdapter.notifyDataSetChanged()
-        if (keepPos >= 0) { val i = keepPos.coerceAtMost(channels.size); liveRow.post { if (liveRow.hasFocus()) liveRow.focusPosition(i) } }
+        if (keepPos >= 0) { val i = keepPos.coerceAtMost(channels.size); liveRow.post { if (hadFocus && !ui.overlayActive) liveRow.focusPosition(i) } }
     }
 
     fun focusFirst() {
