@@ -17,11 +17,15 @@ android {
     }
 
     signingConfigs {
-        create("sideload") {
-            storeFile = rootProject.file("signing/halo-sideload.jks")
-            storePassword = "halotv-sideload"
-            keyAlias = "halo"
-            keyPassword = "halotv-sideload"
+        // Release signing key comes from the environment (CI secret); it is never committed.
+        val ks = System.getenv("HALO_KEYSTORE_FILE")
+        if (ks != null && file(ks).exists()) {
+            create("release") {
+                storeFile = file(ks)
+                storePassword = System.getenv("HALO_KEYSTORE_PASSWORD")
+                keyAlias = "halo"
+                keyPassword = System.getenv("HALO_KEYSTORE_PASSWORD")
+            }
         }
     }
 
@@ -30,10 +34,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("sideload")
-        }
-        debug {
-            signingConfig = signingConfigs.getByName("sideload")
+            // Without the release key (forks, local builds) fall back to the debug key.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {

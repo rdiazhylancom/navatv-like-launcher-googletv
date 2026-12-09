@@ -39,9 +39,12 @@ Set a playlist from Quick Settings → Playlist, or over adb:
 `adb shell am start -n com.halotv.home/.MainActivity --es playlist "https://example.com/list.m3u"`
 
 ## Signing
-`signing/halo-sideload.jks` is a throwaway key used only so updates install over each other.
 Don't use it for anything published.
 
 ## Home button on every profile
 
 Each Android profile runs its own copy of Halo. On first launch Halo shows a short card that opens Accessibility settings so you can turn on **Halo TV Home button** (once per profile). Optional shortcut for power users: `adb shell pm grant --user <id> com.halotv.home android.permission.WRITE_SECURE_SETTINGS` lets Halo switch the helper on itself.
+
+## Building and signing
+
+Release APKs are built by GitHub Actions and signed with a private key stored as repository secrets (`HALO_KEYSTORE_B64`, `HALO_KEYSTORE_PASSWORD`). Forks and local builds fall back to the debug key, so you can build your own copy freely; an APK signed with a different key can't update the official one in place.
