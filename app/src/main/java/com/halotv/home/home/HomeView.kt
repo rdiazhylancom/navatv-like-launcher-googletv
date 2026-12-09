@@ -163,11 +163,12 @@ class HomeView(
         val firstLoad = apps.isEmpty() && list.isNotEmpty()
         if (moving != null && list.map { it.pkg } == apps.map { it.pkg }) return
         if (moving != null) { moving = null; appsMeta.setTextColor(c.faintText.toArgb()) }
-        val keepPkg = (appsRow.focusedChild?.tag as? TvApp)?.pkg
+        val keepPkg = pendingFocusPkg ?: (appsRow.focusedChild?.tag as? TvApp)?.pkg
+        pendingFocusPkg = null
         apps = list
         appsMeta.text = callbacks.region()
         appsAdapter.notifyDataSetChanged()
-        if (keepPkg != null) { val i = list.indexOfFirst { it.pkg == keepPkg }.coerceAtLeast(0); appsRow.post { appsRow.focusPosition(i) } }
+        if (keepPkg != null) { val i = list.indexOfFirst { it.pkg == keepPkg }.coerceAtLeast(0); appsRow.post { if (appsRow.hasFocus()) appsRow.focusPosition(i) } }
         if (heroApp == null || list.none { it.pkg == heroApp?.pkg }) showHero(list.firstOrNull())
         else updateFav()
         if (firstLoad && !ui.overlayActive) post { focusFirst() }
@@ -178,7 +179,7 @@ class HomeView(
         channels = list.take(60)
         liveMeta.text = if (demo) "${list.size} · DR broadcast" else "${list.size} · IPTV"
         liveAdapter.notifyDataSetChanged()
-        if (keepPos >= 0) { val i = keepPos.coerceAtMost(channels.size); liveRow.post { liveRow.focusPosition(i) } }
+        if (keepPos >= 0) { val i = keepPos.coerceAtMost(channels.size); liveRow.post { if (liveRow.hasFocus()) liveRow.focusPosition(i) } }
     }
 
     fun focusFirst() {
@@ -487,6 +488,7 @@ class HomeView(
 
     // ---------- reorder apps (hold OK on a tile, then ◀ ▶, OK/Back to finish) ----------
     private var moving: TvApp? = null
+    private var pendingFocusPkg: String? = null
     private var removeArmed: String? = null
 
     private fun startMove(tile: LinearLayout) {
@@ -501,6 +503,7 @@ class HomeView(
     private fun finishMove() {
         val app = moving ?: return
         moving = null
+        pendingFocusPkg = app.pkg
         appsMeta.text = callbacks.region(); appsMeta.setTextColor(c.faintText.toArgb())
         callbacks.saveOrder(apps.map { it.pkg })
         val pos = apps.indexOfFirst { it.pkg == app.pkg }

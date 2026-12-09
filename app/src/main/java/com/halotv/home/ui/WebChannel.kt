@@ -48,6 +48,8 @@ fun WebChannel(url: String, onExit: () -> Unit, onNext: () -> Unit, onPrev: () -
                 }
                 override fun onPageFinished(view: WebView, u: String?) {
                     for (d in longArrayOf(0, 1500, 3500, 6000, 10000, 15000)) view.postDelayed({ view.evaluateJavascript(FOCUS_PLAYER_JS, null) }, d)
+                    // Press play once the player fills the screen (same as the viewer pressing OK).
+                    view.postDelayed({ view.evaluateJavascript("!!document.querySelector('.halo-player')") { if (it == "true") tapCenter(view) } }, 6500)
                 }
             }
             isFocusable = true; isFocusableInTouchMode = true
@@ -112,6 +114,8 @@ private const val FOCUS_PLAYER_JS = """
     document.head.appendChild(s);
   }
   el.classList.add('halo-player');
+  if (el.parentNode !== document.body) { document.body.appendChild(el); }
+  for (var p = el.parentElement; p; p = p.parentElement) { p.style.transform = 'none'; p.style.filter = 'none'; p.style.contain = 'none'; }
   el.style.cssText = 'position:fixed!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;z-index:2147483647!important;background:#000!important;border:0!important;max-width:none!important;max-height:none!important';
   if (el.tagName === 'VIDEO') { el.muted = false; el.play && el.play(); }
 })();
