@@ -163,18 +163,22 @@ class HomeView(
         val firstLoad = apps.isEmpty() && list.isNotEmpty()
         if (moving != null && list.map { it.pkg } == apps.map { it.pkg }) return
         if (moving != null) { moving = null; appsMeta.setTextColor(c.faintText.toArgb()) }
+        val keepPkg = (appsRow.focusedChild?.tag as? TvApp)?.pkg
         apps = list
         appsMeta.text = callbacks.region()
         appsAdapter.notifyDataSetChanged()
+        if (keepPkg != null) { val i = list.indexOfFirst { it.pkg == keepPkg }.coerceAtLeast(0); appsRow.post { appsRow.focusPosition(i) } }
         if (heroApp == null || list.none { it.pkg == heroApp?.pkg }) showHero(list.firstOrNull())
         else updateFav()
         if (firstLoad && !ui.overlayActive) post { focusFirst() }
     }
 
     fun setChannels(list: List<Channel>, demo: Boolean) {
+        val keepPos = liveRow.focusedChild?.let { liveRow.getChildAdapterPosition(it) } ?: -1
         channels = list.take(60)
         liveMeta.text = if (demo) "${list.size} · DR broadcast" else "${list.size} · IPTV"
         liveAdapter.notifyDataSetChanged()
+        if (keepPos >= 0) { val i = keepPos.coerceAtMost(channels.size); liveRow.post { liveRow.focusPosition(i) } }
     }
 
     fun focusFirst() {
@@ -404,7 +408,7 @@ class HomeView(
                 card.setOnClickListener {
                     if (removeArmed == ch.url) { removeArmed = null; callbacks.hideChannel(ch) } else callbacks.openChannel(position)
                 }
-                card.setOnLongClickListener { removeArmed = ch.url; name.text = "OK to remove · Back to keep"; name.setTextColor(0xFFE5484D.toInt()); card.foreground = moveRing(dp(12).toFloat(), 0xFFE5484D.toInt()); true }
+                card.setOnLongClickListener { removeArmed = ch.url; name.text = "OK: remove · Back: keep"; name.setTextColor(0xFFE5484D.toInt()); card.foreground = moveRing(dp(12).toFloat(), 0xFFE5484D.toInt()); true }
             } else {
                 LogoLoader.load(context, "", logo, 0)
                 card.background = round(c.glassStrong.toArgb(), dp(12).toFloat(), c.glassBorder.toArgb())
