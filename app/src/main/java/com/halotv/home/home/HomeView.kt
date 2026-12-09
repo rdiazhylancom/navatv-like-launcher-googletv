@@ -309,8 +309,6 @@ class HomeView(
         hero.addView(buttons, LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.START))
 
         heroIcon.scaleType = ImageView.ScaleType.CENTER_CROP
-        heroIcon.outlineProvider = roundOutline(dp(56).toFloat())
-        heroIcon.clipToOutline = true
         heroIcon.forceHasOverlappingRendering(false)
         hero.addView(heroIcon, LayoutParams(dp(112), dp(112), Gravity.END or Gravity.CENTER_VERTICAL))
         buildWeather()
@@ -408,7 +406,7 @@ class HomeView(
         if (app != null) {
             heroIcon.animate().cancel()
             heroIcon.alpha = 0f; heroIcon.scaleX = 0.96f; heroIcon.scaleY = 0.96f
-            heroIcon.setImageBitmap(app.icon.asAndroidBitmap())
+            heroIcon.setImageBitmap(circleIcon(app))
             heroIcon.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(340).setInterpolator(ease).start()
         } else heroIcon.setImageDrawable(null)
     }
@@ -451,7 +449,7 @@ class HomeView(
             label.setTextColor(if (position < apps.size) c.text.toArgb() else c.subText.toArgb())
             if (position < apps.size) {
                 val app = apps[position]
-                icon.setImageBitmap(app.icon.asAndroidBitmap())
+                icon.setImageBitmap(circleIcon(app))
                 icon.background = null
                 label.text = app.label
                 root.setOnClickListener { if (moving == null) callbacks.launch(app) }
@@ -484,8 +482,6 @@ class HomeView(
         val frame = FrameLayout(context).apply { setPadding(dp(5), dp(5), dp(5), dp(5)); outlineProvider = roundOutline(dp(40).toFloat()) }
         val icon = ImageView(context).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            outlineProvider = roundOutline(dp(35).toFloat())
-            clipToOutline = true
         }
         frame.addView(icon, LayoutParams(dp(70), dp(70)))
         if (isAdd) {
@@ -751,6 +747,23 @@ class HomeView(
         cornerRadius = radius
         setColor(color)
         if (stroke != 0) setStroke(dp(1), stroke)
+    }
+
+    /** Round app icons are cropped once into a circular bitmap, so no per-frame clipping is needed while scrolling. */
+    private val circleCache = HashMap<String, android.graphics.Bitmap>()
+    private fun circleIcon(app: TvApp): android.graphics.Bitmap = circleCache.getOrPut(app.pkg) {
+        val src = app.icon.asAndroidBitmap()
+        val size = minOf(src.width, src.height).coerceAtMost(256)
+        val out = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
+        val sq = minOf(src.width, src.height)
+        val m = android.graphics.Matrix().apply {
+            val k = size.toFloat() / sq
+            setScale(k, k); postTranslate(-(src.width - sq) / 2f * k, -(src.height - sq) / 2f * k)
+        }
+        paint.shader = android.graphics.BitmapShader(src, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP).apply { setLocalMatrix(m) }
+        android.graphics.Canvas(out).drawCircle(size / 2f, size / 2f, size / 2f, paint)
+        out
     }
 
     private fun roundOutline(radius: Float) = object : ViewOutlineProvider() {
