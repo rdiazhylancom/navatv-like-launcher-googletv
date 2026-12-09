@@ -1,4 +1,4 @@
-# Halo TV — a calm home screen for Google TV
+# Halo TV — a calm home screen for Google TV Devices (not tested or setup for TVs...yet but give it a try if you are brave.  Use at your own risk). 
 
 A custom Android TV launcher inspired by the layout and motion of the "Nava TV" launch video:
 one row of apps, a featured hero that follows your focus, a tinted aurora background that
