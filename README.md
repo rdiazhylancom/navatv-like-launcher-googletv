@@ -15,6 +15,8 @@ artwork and text are original; app icons come from the apps installed on your TV
 | ![Quick Settings panel](docs/screenshots/quick-settings.jpg) | ![Search with on-screen keyboard](docs/screenshots/search-keyboard.jpg) |
 | **Live TV** | **Backgrounds** |
 | ![Live TV row](docs/screenshots/live-tv.jpg) | ![Background picker](docs/screenshots/background-picker.jpg) |
+| **Add channels** | |
+| ![Add channels from the iptv-org directory or your own m3u8 link](docs/screenshots/add-channels.jpg) | |
 
 ## Get the APK
 Every push to `main` builds the APK and publishes it as a release named **Halo TV vX.Y.Z** (file `HaloTV-vX.Y.Z.apk`), marked Latest
