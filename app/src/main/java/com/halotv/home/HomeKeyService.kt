@@ -5,6 +5,7 @@ import android.content.Intent
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.util.Log
 import android.os.Handler
 import android.os.Looper
 import com.halotv.home.data.Profile
@@ -27,12 +28,14 @@ class HomeKeyService : AccessibilityService() {
         // OK on an avatar in Google TV's picker selects that profile: remember which one was focused.
         if ((event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER || event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) &&
             event.action == KeyEvent.ACTION_DOWN && System.currentTimeMillis() < chooserUntil) {
+            lastOkAt = System.currentTimeMillis()
             runCatching {
                 val d = describe(rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT))
                 if (d != null && d.contains("select to", true) && d.contains(',')) {
                     lastClickAt = System.currentTimeMillis()
+                    Log.d("HaloProfile", "OK on '" + d.substringBefore(',') + "'")
                     Profile.setActive(applicationContext, d.substringBefore(','))
-                }
+                } else Log.d("HaloProfile", "OK but focused desc=" + d)
             }
         }
         return false
@@ -42,6 +45,8 @@ class HomeKeyService : AccessibilityService() {
     private var pollUntil = 0L
     private var chooserUntil = 0L
     private var lastClickAt = 0L
+    private var lastOkAt = 0L
+    private var focusedName: String? = null
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         event ?: return
@@ -52,7 +57,7 @@ class HomeKeyService : AccessibilityService() {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
                 val cls = event.className?.toString() ?: ""
                 if (cls.contains("profile", true)) { chooserUntil = now + 60_000; scanChooser(); handler.postDelayed({ captureAvatars() }, 800); handler.postDelayed({ lastShot = 0; captureAvatars() }, 2_200) }
-                else if (now > allowStockUntil) goHome()   // any other stock screen (e.g. after Back from the picker) goes to Halo
+                else if (now > allowStockUntil) { applyPendingSwitch(); goHome() }   // any other stock screen (e.g. after Back from the picker) goes to Halo
                 else watchStock()
             }
             AccessibilityEvent.TYPE_VIEW_CLICKED -> {
@@ -60,10 +65,21 @@ class HomeKeyService : AccessibilityService() {
                 if (d != null && d.contains("select to log in", true)) { lastClickAt = now; Profile.setActive(applicationContext, d.substringBefore(',')) }
             }
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> if (now < chooserUntil) scanChooser()
+            AccessibilityEvent.TYPE_VIEW_FOCUSED, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED -> if (now < chooserUntil) {
+                val d = describe(event.source) ?: event.contentDescription?.toString()
+                if (d != null && d.contains("select to", true) && d.contains(',')) focusedName = d.substringBefore(',').trim()
+            }
         }
     }
 
     /** Text a picker avatar exposes, looking a few levels up from the clicked node. */
+    /** The picker closed right after OK: the avatar that had focus is the profile that was picked. */
+    private fun applyPendingSwitch() {
+        val n = focusedName ?: return
+        if (System.currentTimeMillis() - lastOkAt < 3_000) { Log.d("HaloProfile", "switch via focus -> $n"); Profile.setActive(applicationContext, n) }
+        focusedName = null
+    }
+
     private fun describe(n: AccessibilityNodeInfo?): String? {
         var cur = n; var depth = 0
         while (cur != null && depth < 4) {
