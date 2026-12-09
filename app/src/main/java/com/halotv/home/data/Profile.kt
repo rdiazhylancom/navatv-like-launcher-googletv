@@ -10,7 +10,10 @@ import android.content.Context
 object Profile {
     @Volatile var onChanged: (() -> Unit)? = null
     private fun store(ctx: Context) = ctx.applicationContext.getSharedPreferences("halo_profiles", Context.MODE_PRIVATE)
-    private fun key(name: String) = "p" + Integer.toHexString(name.trim().lowercase().hashCode())
+    @Volatile var onPhoto: (() -> Unit)? = null
+    fun key(name: String) = "p" + Integer.toHexString(name.trim().lowercase().hashCode())
+
+    fun photoFile(ctx: Context, name: String) = java.io.File(java.io.File(ctx.filesDir, "avatars").apply { mkdirs() }, key(name) + ".png")
 
     fun activeName(ctx: Context): String = store(ctx).getString("activeName", "") ?: ""
 

@@ -224,10 +224,25 @@ class HomeView(
         avatar.setTextColor(0xFFFFFFFF.toInt())
         avatar.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF8E8BFF.toInt(), 0xFF4A3FD6.toInt())).apply {
             shape = GradientDrawable.OVAL
-            if (focused) setStroke(dp(2), 0xFFFFFFFF.toInt()) else setStroke(dp(1), c.glassBorder.toArgb())
+            if (focused) setStroke(dp(3), 0xFFFFFFFF.toInt()) else setStroke(dp(1), c.glassBorder.toArgb())
         }
-        // No readable name: draw a person glyph instead of a question mark.
-        avatar.foreground = if (avatar.text.isEmpty()) PersonGlyph() else null
+        // The real profile picture (copied from Google TV's picker) when we have it; otherwise the initial or a person glyph.
+        val photo = photoFor(callbacks.profileName())
+        if (photo != null) {
+            avatar.text = ""
+            avatar.foreground = android.graphics.drawable.InsetDrawable(androidx.core.graphics.drawable.RoundedBitmapDrawableFactory.create(resources, photo).apply { isCircular = true }, dp(3))
+        } else avatar.foreground = if (avatar.text.isEmpty()) PersonGlyph() else null
+    }
+
+    private var photoCache: Triple<String, Long, android.graphics.Bitmap>? = null
+    private fun photoFor(name: String): android.graphics.Bitmap? {
+        if (name.isBlank()) return null
+        val f = com.halotv.home.data.Profile.photoFile(context, name)
+        if (!f.exists()) return null
+        photoCache?.let { if (it.first == name && it.second == f.lastModified()) return it.third }
+        val b = android.graphics.BitmapFactory.decodeFile(f.path) ?: return null
+        photoCache = Triple(name, f.lastModified(), b)
+        return b
     }
 
     // ---------- building ----------

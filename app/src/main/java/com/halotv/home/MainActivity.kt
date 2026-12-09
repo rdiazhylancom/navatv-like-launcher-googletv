@@ -160,6 +160,7 @@ class MainActivity : ComponentActivity(), SystemActions {
 
     /** Feeds the view-based home screen and hands focus between it and the Compose overlays. */
     private fun bindHome() {
+        com.halotv.home.data.Profile.onPhoto = { runOnUiThread { homeView.refreshTexts() } }
         com.halotv.home.data.Profile.onChanged = {
             runOnUiThread { prefs.reload(); homeView.refreshTexts(); ui.showToast("Profile: " + com.halotv.home.data.Profile.activeName(this)) }
         }

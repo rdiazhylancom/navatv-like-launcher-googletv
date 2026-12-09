@@ -40,7 +40,7 @@ class HomeKeyService : AccessibilityService() {
         when (event.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
                 val cls = event.className?.toString() ?: ""
-                if (cls.contains("profile", true)) { chooserUntil = now + 60_000; scanChooser() }
+                if (cls.contains("profile", true)) { chooserUntil = now + 60_000; scanChooser(); handler.postDelayed({ captureAvatars() }, 800); handler.postDelayed({ lastShot = 0; captureAvatars() }, 2_200) }
                 else if (now > allowStockUntil) goHome()   // any other stock screen (e.g. after Back from the picker) goes to Halo
                 else watchStock()
             }
@@ -75,6 +75,59 @@ class HomeKeyService : AccessibilityService() {
         if (System.currentTimeMillis() - lastClickAt < 4_000) return
         val hit = find(rootInActiveWindow, 0) { it.contentDescription?.contains("continue with current account", true) == true } ?: return
         Profile.setActive(applicationContext, hit.contentDescription.toString().substringBefore(','))
+    }
+
+    private var lastShot = 0L
+
+    /** Copies each profile's picture off Google TV's own picker (photos stay in app-private storage on this TV). */
+    private fun captureAvatars() {
+        if (android.os.Build.VERSION.SDK_INT < 30) return
+        val now = System.currentTimeMillis()
+        if (now - lastShot < 1_200) return
+        lastShot = now
+        val items = mutableListOf<Pair<String, android.graphics.Rect>>()
+        fun walk(n: AccessibilityNodeInfo?, depth: Int) {
+            if (n == null || depth > 12) return
+            val d = n.contentDescription?.toString()
+            if (d != null && d.contains("select to", true) && d.contains(',')) {
+                val r = android.graphics.Rect(); n.getBoundsInScreen(r)
+                if (r.width() > 20 && r.height() > 20) items += d.substringBefore(',').trim() to r
+            }
+            for (i in 0 until n.childCount) walk(n.getChild(i), depth + 1)
+        }
+        walk(rootInActiveWindow, 0)
+        if (items.isEmpty()) return
+        runCatching {
+            takeScreenshot(android.view.Display.DEFAULT_DISPLAY, java.util.concurrent.Executors.newSingleThreadExecutor(), object : TakeScreenshotCallback {
+                override fun onSuccess(r: ScreenshotResult) {
+                    runCatching {
+                        val hb = r.hardwareBuffer
+                        val full = android.graphics.Bitmap.wrapHardwareBuffer(hb, r.colorSpace)?.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+                        hb.close()
+                        if (full != null) {
+                            var saved = false
+                            for ((name, b) in items) {
+                                val side = minOf(b.width(), b.height()); val inset = (side * 0.06f).toInt()
+                                val left = (b.centerX() - side / 2 + inset).coerceIn(0, full.width - 1)
+                                val top = (if (b.height() > b.width()) b.top else b.centerY() - side / 2).plus(inset).coerceIn(0, full.height - 1)
+                                val sz = (side - 2 * inset).coerceAtMost(minOf(full.width - left, full.height - top))
+                                if (sz < 20) continue
+                                val out = android.graphics.Bitmap.createBitmap(256, 256, android.graphics.Bitmap.Config.ARGB_8888)
+                                val cv = android.graphics.Canvas(out)
+                                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+                                cv.drawCircle(128f, 128f, 128f, paint)
+                                paint.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN)
+                                cv.drawBitmap(full, android.graphics.Rect(left, top, left + sz, top + sz), android.graphics.Rect(0, 0, 256, 256), paint)
+                                Profile.photoFile(applicationContext, name).outputStream().use { out.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                                saved = true
+                            }
+                            if (saved) handler.post { Profile.onPhoto?.invoke() }
+                        }
+                    }
+                }
+                override fun onFailure(errorCode: Int) {}
+            })
+        }
     }
 
     private fun chooserShowing(root: AccessibilityNodeInfo?) =
