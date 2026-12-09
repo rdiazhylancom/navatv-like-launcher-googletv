@@ -11,6 +11,9 @@ on your TV.
 Every push to `main` builds the APK and publishes it as a release named **Halo TV vX.Y.Z** (file `HaloTV-vX.Y.Z.apk`), marked Latest
 . Bump `versionName` in `app/build.gradle.kts` for each new version.
 
+
+## Install by downloading the latest APK and running.
+## OR
 ## Install (Wireless debugging)
 1. On the TV: Settings → System → About → press **Android TV OS build** 7 times to unlock Developer options.
 2. Settings → System → Developer options → turn on **Wireless debugging**. Note the IP and port.
