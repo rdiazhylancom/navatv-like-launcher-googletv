@@ -81,7 +81,7 @@ class HomeView(
     private val logoTv = TextView(context)
     private val navPills = LinearLayout(context)
     private val pills = ArrayList<TextView>()
-    private var profilePill: TextView? = null
+    private val avatar = TextView(context)
     private val dateText = TextView(context)
     private val timeText = TextView(context)
 
@@ -203,7 +203,17 @@ class HomeView(
         if (v != null && v.isAttachedToWindow && v.isShown) v.requestFocus() else focusFirst()
     }
 
-    fun refreshTexts() { profilePill?.text = callbacks.profileName(); appsMeta.text = callbacks.region(); updateFav(); tickClockOnce() }
+    fun refreshTexts() { styleAvatar(avatar.isFocused); appsMeta.text = callbacks.region(); updateFav(); tickClockOnce() }
+
+    private fun styleAvatar(focused: Boolean) {
+        val name = callbacks.profileName()
+        avatar.text = name.firstOrNull()?.uppercase() ?: "\uD83D\uDC64"
+        avatar.setTextColor(0xFFFFFFFF.toInt())
+        avatar.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF8E8BFF.toInt(), 0xFF4A3FD6.toInt())).apply {
+            shape = GradientDrawable.OVAL
+            if (focused) setStroke(dp(2), 0xFFFFFFFF.toInt()) else setStroke(dp(1), c.glassBorder.toArgb())
+        }
+    }
 
     // ---------- building ----------
 
@@ -213,15 +223,21 @@ class HomeView(
         logo.text = "halo"; logo.textSize = 15f; logo.typeface = Typeface.DEFAULT_BOLD; logo.letterSpacing = 0.02f
         logoTv.text = " tv"; logoTv.textSize = 8f; logoTv.typeface = MEDIUM
         logoRow.addView(logo); logoRow.addView(logoTv)
+        // Round profile badge next to the logo, like Google TV's own home: OK opens the profile picker.
+        avatar.gravity = Gravity.CENTER; avatar.textSize = 12f; avatar.typeface = Typeface.DEFAULT_BOLD
+        avatar.isFocusable = true; avatar.isClickable = true
+        styleAvatar(false)
+        makeFocusable(avatar, 1.15f) { focused -> styleAvatar(focused) }
+        avatar.setOnClickListener { callbacks.openProfiles() }
+        logoRow.addView(avatar, LinearLayout.LayoutParams(dp(26), dp(26)).apply { marginStart = dp(14); bottomMargin = dp(-3) })
         bar.addView(logoRow, LayoutParams(WRAP, WRAP, Gravity.START or Gravity.CENTER_VERTICAL))
 
         navPills.orientation = LinearLayout.HORIZONTAL
         navPills.setPadding(dp(4), dp(4), dp(4), dp(4))
         navPills.clipChildren = false
-        listOf("Home" to { focusFirst() }, "Profile" to { callbacks.openProfiles() }, "Store" to { callbacks.openPlayStore() },
+        listOf("Home" to { focusFirst() }, "Store" to { callbacks.openPlayStore() },
             "Search" to { callbacks.openSearch() }, "Settings" to { callbacks.openSettings() }).forEach { (label, action) ->
-            val p = pill(if (label == "Profile") callbacks.profileName() else label, compact = true, selected = label == "Home") { action() }
-            if (label == "Profile") profilePill = p
+            val p = pill(label, compact = true, selected = label == "Home") { action() }
             pills += p
             navPills.addView(p, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = dp(2); marginEnd = dp(2) })
         }

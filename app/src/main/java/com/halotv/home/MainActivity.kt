@@ -134,7 +134,7 @@ class MainActivity : ComponentActivity(), SystemActions {
         override fun saveChannelOrder(urls: List<String>, quiet: Boolean) { prefs.saveChannelOrder(urls); if (!quiet) ui.showToast("Channel order saved") }
         override fun profileName(): String = runCatching {
             getSystemService(android.os.UserManager::class.java).userName.takeIf { it.isNotBlank() }
-        }.getOrNull() ?: "Profile"
+        }.getOrNull() ?: "?"
 
         override fun openProfiles() {
             // Google TV's own profile picker. Allow the stock launcher to show for a moment (the Home helper would otherwise bounce it).
