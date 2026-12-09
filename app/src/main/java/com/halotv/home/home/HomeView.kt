@@ -57,6 +57,9 @@ class HomeView(
         fun addPlaylist()
         fun region(): String
         fun clock24(): Boolean
+        fun saveOrder(pkgs: List<String>)
+        fun hideChannel(ch: Channel)
+        fun restoreChannels()
     }
 
     private var c: HaloColors = LightHalo
@@ -158,6 +161,8 @@ class HomeView(
 
     fun setApps(list: List<TvApp>) {
         val firstLoad = apps.isEmpty() && list.isNotEmpty()
+        if (moving != null && list.map { it.pkg } == apps.map { it.pkg }) return
+        if (moving != null) { moving = null; appsMeta.setTextColor(c.faintText.toArgb()) }
         apps = list
         appsMeta.text = callbacks.region()
         appsAdapter.notifyDataSetChanged()
@@ -319,16 +324,19 @@ class HomeView(
                 icon.setImageBitmap(app.icon.asAndroidBitmap())
                 icon.background = null
                 label.text = app.label
-                root.setOnClickListener { callbacks.launch(app) }
+                root.setOnClickListener { if (moving == null) callbacks.launch(app) }
+                root.setOnLongClickListener { startMove(root); true }
                 root.tag = app
             } else {
                 icon.setImageDrawable(null)
                 icon.background = round(c.glass.toArgb(), dp(17).toFloat(), c.glassBorder.toArgb())
                 label.text = "Add apps"
                 root.setOnClickListener { callbacks.openEditHome() }
+                root.setOnLongClickListener(null)
                 root.tag = null
             }
             setTileFocused(root, root.isFocused, animate = false)
+            root.alpha = 1f
         }
     }
 
@@ -366,7 +374,7 @@ class HomeView(
 
     private fun setTileFocused(root: LinearLayout, focused: Boolean, animate: Boolean) {
         val frame = root.getChildAt(0) as FrameLayout
-        frame.foreground = if (focused) ring(dp(21).toFloat()) else null
+        frame.foreground = if (focused && moving != null && root.tag == moving) moveRing(dp(21).toFloat()) else if (focused) ring(dp(21).toFloat()) else null
         val s = if (focused) 1.12f else 1f
         if (animate) frame.animate().scaleX(s).scaleY(s).setDuration(260).setInterpolator(ease).start()
         else { frame.scaleX = s; frame.scaleY = s }
@@ -393,13 +401,17 @@ class HomeView(
                 num.setTextColor(if (hasLogo) 0xFF8C8EA0.toInt() else 0xFFFFFFFF.toInt())
                 name.text = ch.name
                 name.setTextColor(if (hasLogo) 0xFF14151E.toInt() else 0xFFFFFFFF.toInt())
-                card.setOnClickListener { callbacks.openChannel(position) }
+                card.setOnClickListener {
+                    if (removeArmed == ch.url) { removeArmed = null; callbacks.hideChannel(ch) } else callbacks.openChannel(position)
+                }
+                card.setOnLongClickListener { removeArmed = ch.url; name.text = "OK to remove · Back to keep"; name.setTextColor(0xFFE5484D.toInt()); card.foreground = moveRing(dp(12).toFloat(), 0xFFE5484D.toInt()); true }
             } else {
                 LogoLoader.load(context, "", logo, 0)
                 card.background = round(c.glassStrong.toArgb(), dp(12).toFloat(), c.glassBorder.toArgb())
                 num.text = ""
                 name.text = "+  Add your playlist"; name.setTextColor(c.text.toArgb())
                 card.setOnClickListener { callbacks.addPlaylist() }
+                card.setOnLongClickListener { callbacks.restoreChannels(); true }
             }
             card.foreground = if (card.isFocused) ring(dp(12).toFloat()) else null
         }
@@ -418,6 +430,7 @@ class HomeView(
         card.addView(num, LayoutParams(WRAP, WRAP, Gravity.TOP or Gravity.START))
         card.addView(name, LayoutParams(MATCH, WRAP, Gravity.BOTTOM or Gravity.START))
         card.setOnFocusChangeListener { v, has ->
+            if (!has && removeArmed != null) { removeArmed = null; liveAdapter.notifyItemChanged(liveRow.getChildAdapterPosition(v)) }
             (v as FrameLayout).foreground = if (has) ring(dp(12).toFloat()) else null
             val s = if (has) 1.08f else 1f
             v.animate().scaleX(s).scaleY(s).setDuration(240).setInterpolator(ease).start()
@@ -462,6 +475,72 @@ class HomeView(
             val s = if (has) scale else 1f
             view.animate().scaleX(s).scaleY(s).setDuration(180).setInterpolator(ease).start()
         }
+    }
+
+    private fun moveRing(radius: Float, color: Int = 0xFFFFB020.toInt()) = GradientDrawable().apply {
+        cornerRadius = radius; setStroke(dp(3), color)
+    }
+
+    // ---------- reorder apps (hold OK on a tile, then ◀ ▶, OK/Back to finish) ----------
+    private var moving: TvApp? = null
+    private var removeArmed: String? = null
+
+    private fun startMove(tile: LinearLayout) {
+        val app = tile.tag as? TvApp ?: return
+        moving = app
+        tile.isPressed = false
+        appsMeta.text = "Moving “${app.label}” · ◀ ▶ to move · OK to finish"
+        appsMeta.setTextColor(0xFFFFB020.toInt())
+        setTileFocused(tile, true, animate = false)
+    }
+
+    private fun finishMove() {
+        val app = moving ?: return
+        moving = null
+        appsMeta.text = callbacks.region(); appsMeta.setTextColor(c.faintText.toArgb())
+        callbacks.saveOrder(apps.map { it.pkg })
+        val pos = apps.indexOfFirst { it.pkg == app.pkg }
+        appsAdapter.notifyItemChanged(pos)
+    }
+
+    /** Handles keys while moving an app; returns true if consumed. */
+    private fun moveKey(event: android.view.KeyEvent): Boolean {
+        val app = moving ?: return false
+        if (event.action != android.view.KeyEvent.ACTION_DOWN) return true
+        if (event.repeatCount > 0 && event.keyCode in setOf(android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER)) return true
+        val from = apps.indexOfFirst { it.pkg == app.pkg }
+        val to = when (event.keyCode) {
+            android.view.KeyEvent.KEYCODE_DPAD_LEFT -> from - 1
+            android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> from + 1
+            android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER, android.view.KeyEvent.KEYCODE_BACK,
+            android.view.KeyEvent.KEYCODE_DPAD_UP, android.view.KeyEvent.KEYCODE_DPAD_DOWN -> { finishMove(); return true }
+            else -> return true
+        }
+        if (from < 0 || to < 0 || to >= apps.size) return true
+        apps = apps.toMutableList().apply { add(to, removeAt(from)) }
+        appsAdapter.notifyItemMoved(from, to)
+        appsRow.post {
+            val v = appsRow.layoutManager?.findViewByPosition(to) ?: return@post
+            v.requestFocus()
+            appsRow.layoutManager?.requestChildRectangleOnScreen(appsRow, v, android.graphics.Rect(0, 0, v.width, v.height), false)
+        }
+        return true
+    }
+
+    private var swallowUp = -1
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.action == android.view.KeyEvent.ACTION_UP && event.keyCode == swallowUp) { swallowUp = -1; return true }
+        if (moving != null && moveKey(event)) { if (moving == null) swallowUp = event.keyCode; return true }
+        if (removeArmed != null && event.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
+            if (event.action == android.view.KeyEvent.ACTION_UP) {
+                val pos = channels.indexOfFirst { it.url == removeArmed }
+                removeArmed = null; liveAdapter.notifyItemChanged(pos)
+                liveRow.post { liveRow.layoutManager?.findViewByPosition(pos)?.requestFocus() }
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     private fun ring(radius: Float) = GradientDrawable().apply {
